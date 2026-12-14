@@ -1,13 +1,15 @@
+
 <script setup>
 import { ref } from 'vue'
 
 import { apiRequest } from './services/api'
+import Home from './views/Home.vue'
 import LoginView from './views/Login.vue'
 import RegisterView from './views/Register.vue'
 import AdminDashboard from './views/AdminDashboard.vue'
 import PenggunaDashboard from './views/PenggunaDashboard.vue'
 
-const halamanAktif = ref('login')
+const halamanAktif = ref('home')
 const userLogin = ref(null)
 
 function berhasilLogin(user) {
@@ -27,7 +29,7 @@ async function logout() {
     })
 
     userLogin.value = null
-    halamanAktif.value = 'login'
+    halamanAktif.value = 'home'
 
   } catch (error) {
     alert(error.message)
@@ -36,8 +38,13 @@ async function logout() {
 </script>
 
 <template>
+  <Home
+    v-if="halamanAktif === 'home'"
+    @go-login="halamanAktif = 'login'"
+  />
+
   <LoginView
-    v-if="halamanAktif === 'login'"
+    v-else-if="halamanAktif === 'login'"
     @go-register="halamanAktif = 'register'"
     @login-success="berhasilLogin"
   />
