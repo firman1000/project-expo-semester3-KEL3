@@ -1,30 +1,7 @@
 
 <template>
   <div class="home-page">
-    <!-- NAVBAR -->
-    <header class="navbar">
-      <a href="#beranda" class="logo">
-        PANTAU<span>-HUKUM</span>
-        <small>PORTAL LAYANAN HUKUM</small>
-      </a>
-
-      <nav>
-        <a href="#beranda">BERANDA</a>
-        <a href="#tentang">TENTANG</a>
-        <a href="#layanan">LAYANAN</a>
-      </nav>
-
-      <div class="nav-actions">
-        <button class="btn-login" @click="openModal('login')">
-          LOGIN
-        </button>
-        <button class="btn-register" @click="openModal('register')">
-          DAFTAR
-        </button>
-      </div>
-    </header>
-
-    <!-- HERO -->
+    <!-- HERO DAN BACKGROUND -->
     <main id="beranda" class="hero">
       <div
         class="hero-background"
@@ -32,12 +9,34 @@
       ></div>
       <div class="hero-overlay"></div>
 
+      <!-- NAVBAR DI ATAS BACKGROUND -->
+      <header class="navbar">
+        <a href="#beranda" class="logo">
+          PANTAU<span>-HUKUM</span>
+          <small>PORTAL LAYANAN HUKUM</small>
+        </a>
+
+        <nav>
+          <a href="#beranda">BERANDA</a>
+          <a href="#tentang">TENTANG</a>
+          <a href="#layanan">LAYANAN</a>
+        </nav>
+
+        <div class="nav-actions">
+          <button class="btn-login" @click="openModal('login')">
+            LOGIN
+          </button>
+          <button class="btn-register" @click="openModal('register')">
+            DAFTAR
+          </button>
+        </div>
+      </header>
+
+      <!-- HERO CONTENT -->
       <div class="hero-content">
         <span class="hero-label">PORTAL LAYANAN HUKUM DIGITAL</span>
 
-        <h1>
-          PANTAU<span>-HUKUM</span>
-        </h1>
+        <h1>PANTAU<span>-HUKUM</span></h1>
 
         <div class="gold-line"></div>
 
@@ -62,6 +61,7 @@
         </div>
       </div>
 
+      <!-- INDIKATOR SLIDESHOW -->
       <div class="slide-indicators">
         <button
           v-for="(image, index) in heroImages"
@@ -98,7 +98,6 @@
         <h2>Layanan <span>Digital</span></h2>
         <div class="small-gold-line"></div>
 
-        <!-- EMPAT KOTAK LAYANAN -->
         <div class="service-list">
           <div class="service-item">
             <span class="service-number">01</span>
@@ -185,18 +184,10 @@
 
         <form @submit.prevent="showMessage">
           <label>Alamat Email</label>
-          <input
-            type="email"
-            placeholder="Masukkan alamat email"
-            required
-          />
+          <input type="email" placeholder="Masukkan alamat email" required />
 
           <label>Kata Sandi</label>
-          <input
-            type="password"
-            placeholder="Masukkan kata sandi"
-            required
-          />
+          <input type="password" placeholder="Masukkan kata sandi" required />
 
           <button type="submit" class="btn-gold modal-submit">
             {{ modalType === 'login' ? 'MASUK' : 'DAFTAR' }}
@@ -303,7 +294,46 @@ onUnmounted(() => {
   -webkit-text-fill-color: transparent;
 }
 
-/* NAVBAR */
+/* HERO */
+.hero {
+  min-height: 510px;
+  height: 100vh;
+  max-height: 750px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  padding: 110px 10% 50px;
+  background: #06152b;
+}
+
+/* BACKGROUND SLIDESHOW */
+.hero-background {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  transition: background-image .8s ease-in-out;
+  animation: slowZoom 12s ease-in-out infinite alternate;
+}
+
+@keyframes slowZoom {
+  from { transform: scale(1); }
+  to { transform: scale(1.08); }
+}
+
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(4, 15, 31, .96) 0%,
+    rgba(4, 15, 31, .86) 43%,
+    rgba(4, 15, 31, .35) 100%
+  );
+}
+
+/* NAVBAR MENYATU DENGAN BACKGROUND */
 .navbar {
   height: 85px;
   padding: 0 8%;
@@ -311,10 +341,16 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 25px;
-  background: #06152b;
-  border-bottom: 1px solid rgba(212, 175, 90, .35);
-  position: relative;
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
   z-index: 5;
+
+  background: rgba(6, 21, 43, .38);
+  backdrop-filter: blur(3px);
+  border-bottom: 1px solid rgba(212, 175, 90, .35);
 }
 
 .logo {
@@ -389,44 +425,7 @@ onUnmounted(() => {
   box-shadow: 0 4px 18px rgba(212, 175, 90, .25);
 }
 
-/* HERO */
-.hero {
-  min-height: 510px;
-  height: 65vh;
-  max-height: 650px;
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  padding: 50px 10%;
-  background: #06152b;
-}
-
-.hero-background {
-  position: absolute;
-  inset: 0;
-  background-size: cover;
-  background-position: center;
-  transition: background-image .8s ease-in-out;
-  animation: slowZoom 12s ease-in-out infinite alternate;
-}
-
-@keyframes slowZoom {
-  from { transform: scale(1); }
-  to { transform: scale(1.08); }
-}
-
-.hero-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    rgba(4, 15, 31, .96) 0%,
-    rgba(4, 15, 31, .86) 43%,
-    rgba(4, 15, 31, .35) 100%
-  );
-}
-
+/* HERO CONTENT */
 .hero-content {
   max-width: 650px;
   position: relative;
@@ -454,12 +453,7 @@ onUnmounted(() => {
   width: 95px;
   height: 3px;
   margin: 20px 0;
-  background: linear-gradient(
-    90deg,
-    #93651f,
-    #fff0b3,
-    #c99a3c
-  );
+  background: linear-gradient(90deg, #93651f, #fff0b3, #c99a3c);
   box-shadow: 0 0 12px rgba(229, 195, 107, .45);
 }
 
@@ -488,13 +482,7 @@ onUnmounted(() => {
 
 .btn-gold {
   border: 1px solid #e5c36b;
-  background: linear-gradient(
-    120deg,
-    #986b28,
-    #f9e6a5,
-    #c99a3c,
-    #a8792e
-  );
+  background: linear-gradient(120deg, #986b28, #f9e6a5, #c99a3c, #a8792e);
   color: #07162b;
   padding: 14px 25px;
   font-family: inherit;
@@ -564,23 +552,33 @@ onUnmounted(() => {
   font-size: 13px;
 }
 
-/* INFORMATION */
+/* INFORMATION - BACKGROUND FOTO TENGAH */
 .information-section {
   padding: 55px 8%;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 35px;
-  background: #081a33;
+  position: relative;
+  overflow: hidden;
+
+  background:
+    linear-gradient(
+      rgba(6, 21, 43, 0.82),
+      rgba(6, 21, 43, 0.88)
+    ),
+    url('/image/background-tengah.jpg');
+
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 .info-card {
   padding: 28px 30px;
-  border: 1px solid rgba(212, 175, 90, .2);
-  background: linear-gradient(
-    145deg,
-    rgba(16, 39, 68, .85),
-    rgba(7, 23, 44, .95)
-  );
+  border: 1px solid rgba(212, 175, 90, .25);
+  background: rgba(7, 23, 44, .48);
+  backdrop-filter: blur(1.5px);
+  -webkit-backdrop-filter: blur(1.5px);
 }
 
 .info-card h2 {
@@ -604,7 +602,7 @@ onUnmounted(() => {
   font-weight: 300;
 }
 
-/* EMPAT KOTAK LAYANAN DIGITAL */
+/* EMPAT KOTAK LAYANAN */
 .service-list {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -629,19 +627,9 @@ onUnmounted(() => {
   box-shadow: 0 5px 18px rgba(212, 175, 90, .12);
 }
 
-/* TULISAN LAYANAN GOLD METALIK */
 .service-number,
 .service-item h3 {
-  background: linear-gradient(
-    120deg,
-    #93651f 0%,
-    #c99a3c 20%,
-    #fff0b3 42%,
-    #e5c36b 56%,
-    #a8792e 78%,
-    #f8e3a0 100%
-  );
-
+  background: linear-gradient(120deg, #93651f 0%, #c99a3c 20%, #fff0b3 42%, #e5c36b 56%, #a8792e 78%, #f8e3a0 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -694,12 +682,7 @@ onUnmounted(() => {
 .footer-left {
   left: 0;
   background-image:
-    linear-gradient(
-      90deg,
-      rgba(6, 21, 43, .08) 0%,
-      rgba(6, 21, 43, .15) 45%,
-      #06152b 100%
-    ),
+    linear-gradient(90deg, rgba(6, 21, 43, .08), rgba(6, 21, 43, .15) 45%, #06152b 100%),
     url('/image/footer-palu.jpg');
   background-position: center;
 }
@@ -707,12 +690,7 @@ onUnmounted(() => {
 .footer-right {
   right: 0;
   background-image:
-    linear-gradient(
-      270deg,
-      rgba(6, 21, 43, .08) 0%,
-      rgba(6, 21, 43, .15) 45%,
-      #06152b 100%
-    ),
+    linear-gradient(270deg, rgba(6, 21, 43, .08), rgba(6, 21, 43, .15) 45%, #06152b 100%),
     url('/image/footer-timbangan.jpg');
   background-position: center;
 }
@@ -721,13 +699,7 @@ onUnmounted(() => {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(6, 21, 43, .88) 30%,
-    rgba(6, 21, 43, .88) 70%,
-    transparent 100%
-  );
+  background: linear-gradient(90deg, transparent, rgba(6, 21, 43, .88) 30%, rgba(6, 21, 43, .88) 70%, transparent);
   pointer-events: none;
 }
 
@@ -894,7 +866,7 @@ onUnmounted(() => {
 
   .hero {
     height: 560px;
-    padding: 40px 7%;
+    padding: 150px 7% 40px;
   }
 
   .information-section {
@@ -910,6 +882,7 @@ onUnmounted(() => {
 @media (max-width: 600px) {
   .navbar {
     justify-content: center;
+    gap: 12px;
   }
 
   .nav-actions {
@@ -925,8 +898,9 @@ onUnmounted(() => {
   }
 
   .hero {
-    min-height: 530px;
+    min-height: 650px;
     height: auto;
+    padding: 190px 7% 70px;
   }
 
   .hero-content h1 {
