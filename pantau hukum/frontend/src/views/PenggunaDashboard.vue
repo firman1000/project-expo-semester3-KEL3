@@ -1,244 +1,1545 @@
 <template>
   <div class="dashboard">
+    <!-- SIDEBAR -->
     <aside class="sidebar">
-      <h2>PANTAU-HUKUM</h2>
-      <p>PORTAL PENGGUNA</p>
+      <div class="brand">
+        <h2>PANTAU<span>-HUKUM</span></h2>
+        <p>PORTAL LAYANAN HUKUM</p>
+      </div>
 
-      <nav>
-        <a href="#">Dashboard</a>
-        <a href="#">Layanan Hukum</a>
-        <a href="#">Daftar Antrean</a>
-        <a href="#">Status Antrean</a>
-        <a href="#">Lacak Perkara</a>
-        <a href="#">Jadwal Sidang</a>
-        <a href="#">Notifikasi</a>
-        <a href="#">Riwayat Layanan</a>
+      <div class="sidebar-line"></div>
+
+      <nav class="navigation">
+        <a href="#dashboard" class="active"><span>⌂</span> Dashboard</a>
+        <a href="#layanan"><span>⚖</span> Layanan Hukum</a>
+        <a href="#antrean"><span>▤</span> Daftar Antrean</a>
+        <a href="#status-antrean"><span>◷</span> Status Antrean</a>
+        <a href="#perkara"><span>▣</span> Lacak Perkara</a>
+        <a href="#jadwal"><span>▦</span> Jadwal Sidang</a>
+        <a href="#notifikasi"><span>♧</span> Notifikasi</a>
+        <a href="#riwayat"><span>▧</span> Riwayat Layanan</a>
       </nav>
 
-      <button @click="$emit('logout')">Keluar</button>
+      <div class="sidebar-bottom">
+        <button class="logout-button" @click="$emit('logout')">
+          <span>↪</span> Keluar
+        </button>
+      </div>
     </aside>
 
-    <main class="main-content">
+    <!-- KONTEN UTAMA -->
+    <main class="main-content" id="dashboard">
+      <!-- HEADER -->
+      <header class="topbar">
+        <div>
+          <p class="breadcrumb">PANTAU-HUKUM / PENGGUNA</p>
+          <h1>Dashboard Pengguna</h1>
+          <p class="welcome-user">
+            Selamat datang, <strong>{{ namaPengguna }}</strong>!
+          </p>
+        </div>
 
-    <header>
-     <h1>Dashboard Pengguna</h1>
-        <p>Selamat datang, {{ namaPengguna }}!</p>
+        <!-- MENU PROFIL -->
+        <div class="profile-menu-wrapper">
+          <button
+            type="button"
+            class="user-profile"
+            @click="menuProfilTerbuka = !menuProfilTerbuka"
+          >
+            <div class="profile-icon">
+              <img
+                v-if="fotoTersimpan"
+                :src="fotoTersimpan"
+                alt="Foto profil"
+                @error="fotoTersimpan = ''"
+              />
+              <span v-else>
+                {{ namaPengguna.charAt(0).toUpperCase() }}
+              </span>
+            </div>
 
-         <p v-if="pesanError" style="color: red">
+            <div class="profile-information">
+              <strong>{{ namaPengguna }}</strong>
+              <small>Pengguna</small>
+            </div>
+
+            <span class="profile-arrow">
+              {{ menuProfilTerbuka ? '⌃' : '⌄' }}
+            </span>
+          </button>
+
+          <div v-if="menuProfilTerbuka" class="profile-dropdown">
+            <button type="button" @click="bukaPengaturan">
+              <span>⚙</span> Setting
+            </button>
+
+            <button
+              type="button"
+              class="dropdown-logout"
+              @click="$emit('logout')"
+            >
+              <span>↪</span> Log Out
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- PESAN ERROR -->
+      <div v-if="pesanError" class="error-message">
         {{ pesanError }}
-         </p>
-    </header>
+      </div>
 
+      <!-- MODAL PENGATURAN -->
+      <div
+        v-if="pengaturanTerbuka"
+        class="setting-overlay"
+        @click.self="tutupPengaturan"
+      >
+        <div class="setting-card">
+          <button
+            type="button"
+            class="setting-close"
+            @click="tutupPengaturan"
+          >×</button>
 
-      <section class="welcome">
-        <h2>Selamat Datang!</h2>
+          <span class="setting-label">PENGATURAN AKUN</span>
+
+          <h2>
+            {{ modeEdit ? 'Edit Profil' : 'Pengaturan Profil' }}
+          </h2>
+
+          <!-- FOTO PROFIL -->
+          <div class="setting-avatar">
+            <img
+              v-if="fotoPreview"
+              :src="fotoPreview"
+              alt="Foto profil"
+              @error="fotoPreview = ''"
+            />
+            <span v-else>
+              {{ namaPengguna.charAt(0).toUpperCase() }}
+            </span>
+          </div>
+
+          <!-- MODE BACA -->
+          <div v-if="!modeEdit">
+            <div class="setting-information">
+              <label>Nama Lengkap</label>
+              <div>{{ namaPengguna }}</div>
+
+              <label>Email</label>
+              <div>{{ emailPengguna || 'Belum tersedia' }}</div>
+
+              <label>Nomor Telepon</label>
+              <div>{{ nomorTelepon || 'Belum tersedia' }}</div>
+            </div>
+
+            <p class="setting-note">
+              Informasi profil Anda ditampilkan dalam mode baca.
+              Tekan Edit Profil jika ingin mengubah informasi akun.
+            </p>
+
+            <button
+              type="button"
+              class="edit-profile-button"
+              @click="mulaiEditProfil"
+            >
+              ✎ Edit Profil
+            </button>
+          </div>
+
+          <!-- MODE EDIT PROFIL -->
+          <form v-else @submit.prevent="simpanEditProfil">
+            <div class="edit-form-group">
+              <label>Nama Lengkap</label>
+              <input
+                v-model="formProfil.nama_lengkap"
+                type="text"
+                required
+                placeholder="Masukkan nama lengkap"
+              />
+            </div>
+
+            <div class="edit-form-group">
+              <label>Email</label>
+              <input
+                v-model="formProfil.email"
+                type="email"
+                required
+                placeholder="Masukkan email"
+              />
+            </div>
+
+            <div class="edit-form-group">
+              <label>Nomor Telepon</label>
+              <input
+                v-model="formProfil.nomor_telepon"
+                type="tel"
+                placeholder="Masukkan nomor telepon"
+              />
+            </div>
+
+            <div class="edit-form-group">
+              <label>Foto Profil</label>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                @change="pilihFoto"
+              />
+              <small>Format JPG, PNG, atau WEBP. Maksimal 2 MB.</small>
+            </div>
+
+            <p v-if="pesanEdit" class="edit-message">
+              {{ pesanEdit }}
+            </p>
+
+            <div class="edit-actions">
+              <button
+                type="button"
+                class="cancel-edit-button"
+                @click="batalEditProfil"
+              >
+                Batal
+              </button>
+
+              <button
+                type="submit"
+                class="save-edit-button"
+                :disabled="sedangMenyimpan"
+              >
+                {{ sedangMenyimpan ? 'Menyimpan...' : 'Simpan Perubahan' }}
+              </button>
+            </div>
+          </form>
+
+          <!-- UBAH PASSWORD -->
+          <div class="password-section">
+            <div class="password-heading">
+              <h3>Keamanan Akun</h3>
+              <p>
+                Ubah password untuk menjaga keamanan akun Anda.
+              </p>
+            </div>
+
+            <form class="password-form" @submit.prevent="ubahPassword">
+              <div class="edit-form-group">
+                <label>Password Lama</label>
+                <input
+                  v-model="formPassword.password_lama"
+                  type="password"
+                  placeholder="Masukkan password lama"
+                  autocomplete="current-password"
+                  required
+                />
+              </div>
+
+              <div class="edit-form-group">
+                <label>Password Baru</label>
+                <input
+                  v-model="formPassword.password_baru"
+                  type="password"
+                  placeholder="Minimal 8 karakter"
+                  autocomplete="new-password"
+                  minlength="8"
+                  required
+                />
+              </div>
+
+              <div class="edit-form-group">
+                <label>Konfirmasi Password Baru</label>
+                <input
+                  v-model="formPassword.konfirmasi_password"
+                  type="password"
+                  placeholder="Ulangi password baru"
+                  autocomplete="new-password"
+                  minlength="8"
+                  required
+                />
+              </div>
+
+              <p v-if="pesanPassword" class="password-message">
+                {{ pesanPassword }}
+              </p>
+
+              <button
+                type="submit"
+                class="save-password-button"
+                :disabled="sedangUbahPassword"
+              >
+                {{
+                  sedangUbahPassword
+                    ? 'Memperbarui Password...'
+                    : 'Ubah Password'
+                }}
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- WELCOME BANNER -->
+      <section class="welcome-banner">
+        <div class="banner-content">
+          <span class="banner-label">
+            PORTAL LAYANAN HUKUM DIGITAL
+          </span>
+
+          <h2>Selamat Datang di PANTAU-HUKUM</h2>
+
+          <p>
+            Akses layanan hukum secara online dengan mudah.
+            Pantau antrean, status perkara, dan jadwal sidang
+            melalui satu aplikasi.
+          </p>
+        </div>
+
+        <div class="banner-decoration">⚖</div>
+      </section>
+
+      <!-- STATISTIK -->
+      <section class="section">
+        <div class="section-heading">
+          <h2>Ringkasan Aktivitas</h2>
+          <p>Informasi aktivitas layanan hukum Anda.</p>
+        </div>
+
+        <div class="stats">
+          <div class="stat-card">
+            <div class="stat-icon">▤</div>
+            <div>
+              <p>Total Antrean Saya</p>
+              <h3>{{ statistik.total_antrean }}</h3>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon">⚖</div>
+            <div>
+              <p>Total Perkara Saya</p>
+              <h3>{{ statistik.total_perkara }}</h3>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LAYANAN UTAMA -->
+      <section class="section" id="layanan">
+        <div class="section-heading">
+          <h2>Layanan Utama</h2>
+          <p>Pilih layanan yang ingin Anda akses.</p>
+        </div>
+
+        <div class="services">
+          <div class="service-card" id="antrean">
+            <div class="service-icon">▤</div>
+            <h3>Daftar Antrean</h3>
+            <p>
+              Daftarkan diri untuk mendapatkan nomor antrean
+              layanan hukum.
+            </p>
+            <button type="button" disabled>Daftar Sekarang</button>
+          </div>
+
+          <div class="service-card" id="perkara">
+            <div class="service-icon">⚖</div>
+            <h3>Lacak Perkara</h3>
+            <p>
+              Periksa perkembangan dan status perkara
+              Anda secara online.
+            </p>
+            <button type="button" disabled>Lacak Perkara</button>
+          </div>
+
+          <div class="service-card" id="jadwal">
+            <div class="service-icon">▦</div>
+            <h3>Jadwal Sidang</h3>
+            <p>
+              Lihat informasi jadwal persidangan
+              dan pembaruan jadwal.
+            </p>
+            <button type="button" disabled>Lihat Jadwal</button>
+          </div>
+
+          <div class="service-card" id="notifikasi">
+            <div class="service-icon">♧</div>
+            <h3>Notifikasi</h3>
+            <p>
+              Lihat pemberitahuan dan informasi
+              terbaru dari layanan hukum.
+            </p>
+            <button type="button" disabled>Lihat Notifikasi</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIWAYAT LAYANAN -->
+      <section class="history-section" id="riwayat">
+        <div>
+          <h2>Riwayat Layanan</h2>
+          <p>
+            Riwayat aktivitas layanan Anda akan ditampilkan
+            di bagian ini.
+          </p>
+        </div>
+
+        <span class="history-icon">▧</span>
+      </section>
+
+      <!-- FOOTER -->
+      <footer class="footer">
         <p>
-          Akses layanan hukum secara online dengan mudah.
-          Pantau antrean, status perkara, dan jadwal sidang
-          melalui satu aplikasi.
+          © 2026 PANTAU-HUKUM. Portal Layanan Hukum Digital.
         </p>
-      </section>
-
-
-        <section class="stats">
-            <div class="card">
-                <h3>Total Antrean Saya</h3>
-                <h2>{{ statistik.total_antrean }}</h2>
-            </div>
-
-            <div class="card">
-                <h3>Total Perkara Saya</h3>
-                <h2>{{ statistik.total_perkara }}</h2>
-            </div>
-        </section>
-
-
-      <section class="services">
-        <div class="card">
-          <h3>Daftar Antrean</h3>
-          <p>Daftarkan diri untuk mendapatkan nomor antrean.</p>
-          <button>Daftar Sekarang</button>
-        </div>
-
-        <div class="card">
-          <h3>Lacak Perkara</h3>
-          <p>Periksa perkembangan dan status perkara Anda.</p>
-          <button>Lacak Perkara</button>
-        </div>
-
-        <div class="card">
-          <h3>Jadwal Sidang</h3>
-          <p>Lihat informasi jadwal persidangan.</p>
-          <button>Lihat Jadwal</button>
-        </div>
-
-        <div class="card">
-          <h3>Notifikasi</h3>
-          <p>Lihat pemberitahuan dan pembaruan layanan.</p>
-          <button>Lihat Notifikasi</button>
-        </div>
-      </section>
+      </footer>
     </main>
   </div>
 </template>
 
-
-
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { apiRequest } from '../services/api'
 
 defineEmits(['logout'])
 
+// DATA PENGGUNA
 const namaPengguna = ref('Pengguna')
+const emailPengguna = ref('')
+const nomorTelepon = ref('')
 const pesanError = ref('')
 
+// MENU
+const menuProfilTerbuka = ref(false)
+const pengaturanTerbuka = ref(false)
+const modeEdit = ref(false)
+
+// FOTO PROFIL
+const fotoPreview = ref('')
+const fotoTersimpan = ref('')
+const fileFoto = ref(null)
+
+// STATUS EDIT PROFIL
+const pesanEdit = ref('')
+const sedangMenyimpan = ref(false)
+
+// STATISTIK
 const statistik = ref({
   total_antrean: 0,
   total_perkara: 0
 })
 
+// FORM PROFIL
+const formProfil = reactive({
+  nama_lengkap: '',
+  email: '',
+  nomor_telepon: ''
+})
+
+// FORM UBAH PASSWORD
+const formPassword = reactive({
+  password_lama: '',
+  password_baru: '',
+  konfirmasi_password: ''
+})
+
+const pesanPassword = ref('')
+const sedangUbahPassword = ref(false)
+
+// MEMBUAT URL FOTO
+function urlFotoProfil(path) {
+  if (!path) return ''
+
+  const foto = String(path).trim()
+
+  if (!foto) return ''
+
+  if (
+    foto.startsWith('http://') ||
+    foto.startsWith('https://') ||
+    foto.startsWith('blob:') ||
+    foto.startsWith('data:')
+  ) {
+    return foto
+  }
+
+  const pathBersih = foto
+    .replace(/\\/g, '/')
+    .replace(/^\/+/, '')
+
+  return `http://localhost/pantau-backend/${pathBersih}`
+}
+
+// MEMBERSIHKAN FOTO PREVIEW SEMENTARA
+function hapusPreviewSementara() {
+  if (fotoPreview.value && fotoPreview.value.startsWith('blob:')) {
+    URL.revokeObjectURL(fotoPreview.value)
+  }
+}
+
+// MEMBUKA PENGATURAN
+function bukaPengaturan() {
+  menuProfilTerbuka.value = false
+  pengaturanTerbuka.value = true
+  modeEdit.value = false
+  pesanEdit.value = ''
+  pesanPassword.value = ''
+  fotoPreview.value = fotoTersimpan.value
+}
+
+// MEMULAI EDIT PROFIL
+function mulaiEditProfil() {
+  formProfil.nama_lengkap = namaPengguna.value
+  formProfil.email = emailPengguna.value
+  formProfil.nomor_telepon = nomorTelepon.value
+
+  fileFoto.value = null
+  fotoPreview.value = fotoTersimpan.value
+
+  modeEdit.value = true
+  pesanEdit.value = ''
+}
+
+// MEMILIH FOTO
+function pilihFoto(event) {
+  const file = event.target.files?.[0]
+
+  if (!file) return
+
+  const formatDiizinkan = [
+    'image/jpeg',
+    'image/png',
+    'image/webp'
+  ]
+
+  if (!formatDiizinkan.includes(file.type)) {
+    pesanEdit.value = 'Format foto harus JPG, PNG, atau WEBP.'
+    event.target.value = ''
+    return
+  }
+
+  if (file.size > 2 * 1024 * 1024) {
+    pesanEdit.value = 'Ukuran foto maksimal 2 MB.'
+    event.target.value = ''
+    return
+  }
+
+  hapusPreviewSementara()
+
+  fileFoto.value = file
+  fotoPreview.value = URL.createObjectURL(file)
+  pesanEdit.value = ''
+}
+
+// MEMBATALKAN EDIT PROFIL
+function batalEditProfil() {
+  hapusPreviewSementara()
+
+  fileFoto.value = null
+  fotoPreview.value = fotoTersimpan.value
+  modeEdit.value = false
+  pesanEdit.value = ''
+}
+
+// MENUTUP PENGATURAN
+function tutupPengaturan() {
+  hapusPreviewSementara()
+
+  pengaturanTerbuka.value = false
+  modeEdit.value = false
+  fileFoto.value = null
+  fotoPreview.value = fotoTersimpan.value
+  pesanEdit.value = ''
+  pesanPassword.value = ''
+
+  formPassword.password_lama = ''
+  formPassword.password_baru = ''
+  formPassword.konfirmasi_password = ''
+}
+
+// MENYIMPAN PROFIL KE DATABASE
+async function simpanEditProfil() {
+  if (sedangMenyimpan.value) return
+
+  pesanEdit.value = ''
+  sedangMenyimpan.value = true
+
+  try {
+    const dataForm = new FormData()
+
+    dataForm.append(
+      'nama_lengkap',
+      formProfil.nama_lengkap.trim()
+    )
+
+    dataForm.append(
+      'email',
+      formProfil.email.trim()
+    )
+
+    dataForm.append(
+      'nomor_telepon',
+      formProfil.nomor_telepon.trim()
+    )
+
+    if (fileFoto.value) {
+      dataForm.append('foto_profil', fileFoto.value)
+    }
+
+    const hasil = await apiRequest('update-profile.php', {
+      method: 'POST',
+      body: dataForm
+    })
+
+    if (hasil.status !== 'success' || !hasil.data) {
+      throw new Error(hasil.pesan || 'Profil gagal diperbarui.')
+    }
+
+    // Perbarui data pengguna dari respons server
+    namaPengguna.value = hasil.data.nama_lengkap || 'Pengguna'
+    emailPengguna.value = hasil.data.email || ''
+    nomorTelepon.value = hasil.data.nomor_telepon || ''
+
+    // Gunakan data foto dari respons update-profile.php
+    const pathFoto = hasil.data.foto_profil || ''
+
+    // Hapus preview sementara sebelum memakai URL permanen
+    hapusPreviewSementara()
+
+    fotoTersimpan.value = urlFotoProfil(pathFoto)
+    fotoPreview.value = fotoTersimpan.value
+
+    fileFoto.value = null
+    modeEdit.value = false
+
+    alert('Profil berhasil diperbarui dan disimpan ke database.')
+
+  } catch (error) {
+    pesanEdit.value =
+      error.message || 'Terjadi kesalahan saat menyimpan profil.'
+
+  } finally {
+    sedangMenyimpan.value = false
+  }
+}
+
+// MENGUBAH PASSWORD
+async function ubahPassword() {
+  pesanPassword.value = ''
+
+  if (sedangUbahPassword.value) return
+
+  if (formPassword.password_baru.length < 8) {
+    pesanPassword.value = 'Password baru minimal 8 karakter.'
+    return
+  }
+
+  if (
+    formPassword.password_baru !==
+    formPassword.konfirmasi_password
+  ) {
+    pesanPassword.value = 'Konfirmasi password baru tidak cocok.'
+    return
+  }
+
+  if (
+    formPassword.password_lama ===
+    formPassword.password_baru
+  ) {
+    pesanPassword.value =
+      'Password baru harus berbeda dari password lama.'
+    return
+  }
+
+  sedangUbahPassword.value = true
+
+  try {
+    const hasil = await apiRequest('change-password.php', {
+      method: 'POST',
+      body: JSON.stringify(formPassword)
+    })
+
+    if (hasil.status !== 'success') {
+      throw new Error(
+        hasil.pesan || 'Password gagal diperbarui.'
+      )
+    }
+
+    pesanPassword.value =
+      hasil.pesan || 'Password berhasil diperbarui.'
+
+    formPassword.password_lama = ''
+    formPassword.password_baru = ''
+    formPassword.konfirmasi_password = ''
+
+  } catch (error) {
+    pesanPassword.value =
+      error.message || 'Terjadi kesalahan saat mengubah password.'
+
+  } finally {
+    sedangUbahPassword.value = false
+  }
+}
+
+// MENGAMBIL DATA PROFIL DAN STATISTIK
 onMounted(async () => {
   try {
     const hasilProfil = await apiRequest('profile.php')
-    namaPengguna.value = hasilProfil.data.nama_lengkap
 
-    const hasilStatistik = await apiRequest('pengguna-dashboard.php')
-    statistik.value = hasilStatistik.data
+    if (hasilProfil.status !== 'success' || !hasilProfil.data) {
+      throw new Error(
+        hasilProfil.pesan || 'Data profil tidak ditemukan.'
+      )
+    }
+
+    namaPengguna.value =
+      hasilProfil.data.nama_lengkap || 'Pengguna'
+
+    emailPengguna.value =
+      hasilProfil.data.email || ''
+
+    nomorTelepon.value =
+      hasilProfil.data.nomor_telepon || ''
+
+    // Ambil foto profil terbaru dari database
+    fotoTersimpan.value = urlFotoProfil(
+      hasilProfil.data.foto_profil
+    )
+
+    fotoPreview.value = fotoTersimpan.value
+
+    const hasilStatistik =
+      await apiRequest('pengguna-dashboard.php')
+
+    if (
+      hasilStatistik.status === 'success' &&
+      hasilStatistik.data
+    ) {
+      statistik.value = {
+        total_antrean:
+          hasilStatistik.data.total_antrean ?? 0,
+
+        total_perkara:
+          hasilStatistik.data.total_perkara ?? 0
+      }
+    }
 
   } catch (error) {
-    pesanError.value = error.message
+    pesanError.value =
+      error.message || 'Gagal mengambil data dashboard.'
   }
+})
+
+// MEMBERSIHKAN OBJECT URL KETIKA KOMPONEN DITUTUP
+onBeforeUnmount(() => {
+  hapusPreviewSementara()
 })
 </script>
 
-
 <style scoped>
+/* BACKGROUND UTAMA */
 .dashboard {
   min-height: 100vh;
   display: flex;
-  background: #f3f6fa;
-  color: #1e293b;
+  background:
+    linear-gradient(rgba(5, 13, 28, 0.78), rgba(5, 13, 28, 0.88)),
+    url('/image/background-tengah.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  color: #fff;
+  font-family: Arial, sans-serif;
 }
 
+/* SIDEBAR */
 .sidebar {
-  width: 250px;
-  background: #17365d;
-  color: white;
-  padding: 25px 18px;
+  width: 260px;
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 28px 18px;
   flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: rgba(9, 20, 38, 0.97);
+  color: white;
+  border-right: 1px solid #a8894c;
 }
 
-.sidebar h2 {
-  font-size: 19px;
+.brand {
+  text-align: center;
 }
 
-.sidebar p {
-  color: #cbd5e1;
-  font-size: 12px;
+.brand h2 {
+  font-size: 20px;
+  letter-spacing: 1px;
+  margin: 0;
+  color: white;
+}
+
+.brand h2 span {
+  color: #d5b66f;
+}
+
+.brand p {
+  color: #c9a65b;
+  font-size: 9px;
+  letter-spacing: 2px;
+  margin-top: 8px;
+}
+
+.sidebar-line {
+  width: 75px;
+  height: 2px;
+  margin: 25px auto;
+  background: linear-gradient(90deg, #8c6a2d, #f5dc91, #9b783b);
+}
+
+/* NAVIGASI */
+.navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.navigation a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 12px;
+  border-radius: 6px;
+  color: #dce3ed;
+  text-decoration: none;
+  font-size: 13px;
+  transition: 0.3s;
+}
+
+.navigation a span {
+  width: 20px;
+  color: #d5b66f;
+  font-size: 17px;
+  text-align: center;
+}
+
+.navigation a:hover,
+.navigation a.active {
+  color: #e8ce8e;
+  background: rgba(201, 166, 91, 0.14);
+  border-left: 3px solid #c9a65b;
+}
+
+/* LOGOUT */
+.sidebar-bottom {
+  margin-top: auto;
+  padding-top: 30px;
+}
+
+.logout-button {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #a8894c;
+  border-radius: 6px;
+  background: transparent;
+  color: #e5c77f;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.logout-button span {
+  margin-right: 8px;
+  font-size: 17px;
+}
+
+.logout-button:hover {
+  background: #c9a65b;
+  color: #091426;
+}
+
+/* KONTEN */
+.main-content {
+  flex: 1;
+  min-width: 0;
+  padding: 32px;
+}
+
+/* HEADER */
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
   margin-bottom: 30px;
 }
 
-nav a {
-  display: block;
+.breadcrumb {
+  color: #e5c77f;
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 2px;
+}
+
+.topbar h1 {
+  color: #fff;
+  font-size: 27px;
+  margin: 8px 0;
+}
+
+.welcome-user {
+  color: #e1e5ed;
+  font-size: 14px;
+}
+
+.welcome-user strong {
+  color: #e5c77f;
+}
+
+/* PROFIL */
+.profile-menu-wrapper {
+  position: relative;
+}
+
+.user-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: rgba(9, 20, 38, 0.8);
   color: white;
-  text-decoration: none;
-  padding: 13px 10px;
-  border-radius: 6px;
+  cursor: pointer;
+  text-align: left;
 }
 
-nav a:hover {
-  background: #294d78;
+.user-profile:hover {
+  border-color: #c9a65b;
 }
 
-.sidebar button {
-  margin-top: 30px;
+.profile-icon {
+  width: 43px;
+  height: 43px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #10243e;
+  color: #e5c77f;
+  border: 1px solid #c9a65b;
+  font-weight: bold;
+}
+
+.profile-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.profile-information strong,
+.profile-information small {
+  display: block;
+}
+
+.profile-information strong {
+  color: white;
+  font-size: 13px;
+}
+
+.profile-information small {
+  color: #e5c77f;
+  margin-top: 4px;
+}
+
+.profile-arrow {
+  color: #e5c77f;
+  font-size: 18px;
+}
+
+/* DROPDOWN */
+.profile-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 190px;
+  padding: 8px;
+  background: #091426;
+  border: 1px solid #c9a65b;
+  border-radius: 8px;
+  z-index: 20;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.35);
+}
+
+.profile-dropdown button {
+  display: block;
   width: 100%;
   padding: 12px;
   border: none;
-  border-radius: 6px;
+  border-radius: 5px;
+  background: transparent;
+  color: white;
+  text-align: left;
   cursor: pointer;
 }
 
-.main-content {
-  flex: 1;
+.profile-dropdown button span {
+  margin-right: 10px;
+  color: #e5c77f;
+}
+
+.profile-dropdown button:hover {
+  background: rgba(201, 166, 91, 0.15);
+}
+
+.profile-dropdown .dropdown-logout {
+  color: #ffaaaa;
+}
+
+/* ERROR */
+.error-message {
+  padding: 13px;
+  margin-bottom: 20px;
+  border-radius: 6px;
+  background: #fff0f0;
+  border: 1px solid #efb2b2;
+  color: #b42318;
+  font-size: 13px;
+}
+
+/* MODAL PENGATURAN */
+.setting-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.75);
+  overflow-y: auto;
+}
+
+.setting-card {
+  position: relative;
+  width: 100%;
+  max-width: 450px;
+  max-height: 90vh;
+  overflow-y: auto;
   padding: 35px;
+  box-sizing: border-box;
+  border: 1px solid #c9a65b;
+  border-radius: 12px;
+  background: #091426;
+  color: white;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.4);
 }
 
-header {
-  margin-bottom: 30px;
+.setting-close {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  border: none;
+  background: transparent;
+  color: #e5c77f;
+  font-size: 27px;
+  cursor: pointer;
 }
 
-.welcome {
-  background: white;
-  padding: 25px;
+.setting-label {
+  color: #d5b66f;
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+.setting-card h2 {
+  color: #e5c77f;
+  margin: 12px 0 25px;
+}
+
+/* FOTO PROFIL */
+.setting-avatar {
+  width: 85px;
+  height: 85px;
+  margin: 0 auto 25px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 2px solid #c9a65b;
+  border-radius: 50%;
+  background: #10243e;
+  color: #e5c77f;
+  font-size: 32px;
+  font-weight: bold;
+}
+
+.setting-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+/* INFORMASI PROFIL */
+.setting-information label {
+  display: block;
+  margin-bottom: 8px;
+  color: #e5c77f;
+  font-size: 13px;
+}
+
+.setting-information div {
+  padding: 13px;
+  margin-bottom: 18px;
+  border: 1px solid #526078;
+  border-radius: 6px;
+  color: white;
+  background: rgba(255, 255, 255, 0.04);
+  overflow-wrap: anywhere;
+}
+
+.setting-note {
+  color: #cbd3df;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* TOMBOL EDIT PROFIL */
+.edit-profile-button {
+  width: 100%;
+  padding: 13px;
+  margin-top: 15px;
+  border: 1px solid #c9a65b;
+  border-radius: 6px;
+  background: #10243e;
+  color: #e5c77f;
+  font-weight: bold;
+  opacity: 1;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.edit-profile-button:hover {
+  background: #c9a65b;
+  color: #091426;
+}
+
+/* FORM EDIT PROFIL */
+.edit-form-group {
+  margin-bottom: 17px;
+}
+
+.edit-form-group label {
+  display: block;
+  margin-bottom: 8px;
+  color: #e5c77f;
+  font-size: 13px;
+}
+
+.edit-form-group input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #526078;
+  border-radius: 6px;
+  outline: none;
+  background: #10243e;
+  color: white;
+  font-size: 13px;
+}
+
+.edit-form-group input:focus {
+  border-color: #e5c77f;
+}
+
+.edit-form-group input[type="file"] {
+  padding: 9px;
+}
+
+.edit-form-group small {
+  display: block;
+  margin-top: 7px;
+  color: #cbd3df;
+  font-size: 11px;
+}
+
+.edit-message {
+  color: #ffb4b4;
+  font-size: 12px;
+}
+
+.edit-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.edit-actions button {
+  flex: 1;
+  padding: 13px 10px;
+  border-radius: 6px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.cancel-edit-button {
+  border: 1px solid #a8894c;
+  background: transparent;
+  color: #e5c77f;
+}
+
+.save-edit-button {
+  border: 1px solid #c9a65b;
+  background: #c9a65b;
+  color: #091426;
+}
+
+.save-edit-button:hover {
+  background: #e5c77f;
+}
+
+.save-edit-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cancel-edit-button:hover {
+  background: rgba(201, 166, 91, 0.15);
+}
+
+/* KEAMANAN AKUN DAN UBAH PASSWORD */
+.password-section {
+  margin-top: 28px;
+  padding-top: 23px;
+  border-top: 1px solid rgba(201, 166, 91, 0.4);
+}
+
+.password-heading h3 {
+  color: #e5c77f;
+  font-size: 17px;
+  margin: 0 0 8px;
+}
+
+.password-heading p {
+  color: #cbd3df;
+  font-size: 12px;
+  line-height: 1.7;
+  margin: 0 0 20px;
+}
+
+.password-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.password-form .edit-form-group {
+  margin-bottom: 16px;
+}
+
+.password-form .edit-form-group input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #526078;
+  border-radius: 6px;
+  outline: none;
+  background: #10243e;
+  color: white;
+  font-size: 13px;
+}
+
+.password-form .edit-form-group input:focus {
+  border-color: #e5c77f;
+}
+
+.password-message {
+  color: #e5c77f;
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 5px 0 12px;
+}
+
+.save-password-button {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #c9a65b;
+  border-radius: 6px;
+  background: #c9a65b;
+  color: #091426;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.save-password-button:hover {
+  background: #e5c77f;
+}
+
+.save-password-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* WELCOME BANNER */
+.welcome-banner {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 35px;
+  margin-bottom: 32px;
+  border: 1px solid #a8894c;
   border-radius: 10px;
-  margin-bottom: 25px;
+  background: rgba(9, 20, 38, 0.88);
+  color: white;
 }
 
-.services {
+.banner-content {
+  position: relative;
+  z-index: 1;
+  max-width: 650px;
+}
+
+.banner-label {
+  color: #d5b66f;
+  font-size: 10px;
+  letter-spacing: 2px;
+  font-weight: bold;
+}
+
+.banner-content h2 {
+  color: #e5c77f;
+  font-size: 25px;
+  margin: 15px 0;
+}
+
+.banner-content p {
+  color: #e0e5ed;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.banner-decoration {
+  color: rgba(213, 182, 111, 0.35);
+  font-size: 115px;
+  padding: 0 20px;
+}
+
+/* BAGIAN */
+.section {
+  margin-bottom: 32px;
+}
+
+.section-heading {
+  margin-bottom: 18px;
+}
+
+.section-heading h2,
+.history-section h2 {
+  color: #f0d796;
+  font-size: 19px;
+  margin: 0 0 7px;
+}
+
+.section-heading p,
+.history-section p {
+  color: #e0e5ed;
+  font-size: 13px;
+  margin: 0;
+}
+
+/* STATISTIK */
+.stats {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
 }
 
-.card {
-  background: white;
+.stat-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 23px;
+  border-radius: 9px;
+  background: rgba(9, 20, 38, 0.94);
+  border: 1px solid #a8894c;
+  border-bottom: 3px solid #c9a65b;
+}
+
+.stat-icon {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: #10243e;
+  color: #e5c77f;
+  font-size: 23px;
+}
+
+.stat-card p {
+  color: #dce3ed;
+  font-size: 13px;
+  margin: 0 0 8px;
+}
+
+.stat-card h3 {
+  color: #e5c77f;
+  font-size: 29px;
+  margin: 0;
+}
+
+/* LAYANAN */
+.services {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.service-card {
   padding: 25px;
-  border-radius: 10px;
-  box-shadow: 0 2px 8px rgba(0,0,0,.05);
+  border: 1px solid #a8894c;
+  border-radius: 9px;
+  background: rgba(9, 20, 38, 0.94);
+  transition: 0.3s;
 }
 
-.card h3 {
-  color: #17365d;
+.service-card:hover {
+  transform: translateY(-3px);
+  border-color: #e5c77f;
 }
 
-.card p {
-  color: #64748b;
-  line-height: 1.6;
+.service-icon {
+  width: 45px;
+  height: 45px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: #10243e;
+  color: #e5c77f;
+  font-size: 22px;
 }
 
-.card button {
-  background: #17365d;
-  color: white;
-  border: none;
-  padding: 11px 18px;
-  border-radius: 6px;
-  cursor: pointer;
+.service-card h3 {
+  color: #e5c77f;
+  font-size: 17px;
+  margin: 17px 0 10px;
 }
 
-@media (max-width: 800px) {
-  .services {
-    grid-template-columns: 1fr;
-  }
+.service-card p {
+  min-height: 45px;
+  color: #dce3ed;
+  font-size: 13px;
+  line-height: 1.7;
 }
 
-@media (max-width: 550px) {
+.service-card button {
+  padding: 11px 17px;
+  margin-top: 10px;
+  border: 1px solid #c9a65b;
+  border-radius: 5px;
+  background: #10243e;
+  color: #e5c77f;
+  font-size: 12px;
+  font-weight: bold;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* RIWAYAT */
+.history-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 25px;
+  margin-bottom: 30px;
+  background: rgba(9, 20, 38, 0.94);
+  border: 1px solid #a8894c;
+  border-left: 4px solid #c9a65b;
+  border-radius: 8px;
+}
+
+.history-icon {
+  font-size: 35px;
+  color: #e5c77f;
+}
+
+/* FOOTER */
+.footer {
+  padding: 20px 0;
+  border-top: 1px solid rgba(229, 199, 127, 0.4);
+  text-align: center;
+}
+
+.footer p {
+  color: #dce3ed;
+  font-size: 11px;
+}
+
+/* RESPONSIVE */
+@media (max-width: 900px) {
   .sidebar {
-    width: 170px;
+    width: 220px;
   }
 
   .main-content {
-    padding: 15px;
+    padding: 23px;
   }
 }
 
-.stats {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 20px;
-  margin-bottom: 25px;
-}
+@media (max-width: 650px) {
+  .dashboard {
+    flex-direction: column;
+    background-attachment: scroll;
+  }
 
-.stats .card h2 {
-  color: #17365d;
-  font-size: 30px;
-}
+  .sidebar {
+    width: 100%;
+    min-height: auto;
+    padding: 20px;
+  }
 
-@media (max-width: 550px) {
-  .stats {
+  .navigation {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sidebar-bottom {
+    margin-top: 15px;
+    padding-top: 0;
+  }
+
+  .main-content {
+    padding: 20px 15px;
+  }
+
+  .topbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .profile-menu-wrapper {
+    align-self: flex-end;
+  }
+
+  .stats,
+  .services {
     grid-template-columns: 1fr;
   }
-}
 
+  .welcome-banner {
+    padding: 25px;
+  }
+
+  .banner-decoration {
+    display: none;
+  }
+
+  .setting-card {
+    padding: 28px 22px;
+  }
+}
 </style>

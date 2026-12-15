@@ -39,12 +39,14 @@ async function logout() {
 
 <template>
   <Home
-    v-if="halamanAktif === 'home'"
+    v-if="halamanAktif === 'home' || halamanAktif === 'login'"
     @go-login="halamanAktif = 'login'"
+    @go-register="halamanAktif = 'register'"
   />
 
   <LoginView
-    v-else-if="halamanAktif === 'login'"
+    v-if="halamanAktif === 'login'"
+    @go-home="halamanAktif = 'home'"
     @go-register="halamanAktif = 'register'"
     @login-success="berhasilLogin"
   />
@@ -64,3 +66,4 @@ async function logout() {
     @logout="logout"
   />
 </template>
+

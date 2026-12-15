@@ -1,4 +1,3 @@
-
 <template>
   <div class="home-page">
     <!-- HERO DAN BACKGROUND -->
@@ -22,14 +21,14 @@
           <a href="#layanan">LAYANAN</a>
         </nav>
 
-        <div class="nav-actions">
-          <button class="btn-login" @click="openModal('login')">
-            LOGIN
-          </button>
-          <button class="btn-register" @click="openModal('register')">
-            DAFTAR
-          </button>
-        </div>
+<div class="nav-actions">
+  <button class="btn-login" @click="emit('go-login')">
+    LOGIN
+  </button>
+  <button class="btn-register" @click="emit('go-register')">
+    DAFTAR
+  </button>
+</div>
       </header>
 
       <!-- HERO CONTENT -->
@@ -52,7 +51,7 @@
         </p>
 
         <div class="hero-buttons">
-          <button class="btn-gold" @click="openModal('login')">
+          <button class="btn-gold" @click="emit('go-login')">
             MULAI SEKARANG
           </button>
           <a href="#tentang" class="btn-outline">
@@ -158,65 +157,14 @@
 
       <div class="footer-photo footer-right"></div>
     </footer>
-
-    <!-- MODAL LOGIN / REGISTER -->
-    <div
-      v-if="showModal"
-      class="modal-backdrop"
-      @click.self="closeModal"
-    >
-      <div class="modal-box">
-        <button class="modal-close" @click="closeModal">×</button>
-
-        <div class="modal-logo">
-          PANTAU<span>-HUKUM</span>
-        </div>
-
-        <h2>{{ modalType === 'login' ? 'Selamat Datang' : 'Buat Akun' }}</h2>
-
-        <p class="modal-description">
-          {{
-            modalType === 'login'
-              ? 'Silakan masuk untuk mengakses layanan.'
-              : 'Silakan lengkapi data untuk mendaftar.'
-          }}
-        </p>
-
-        <form @submit.prevent="showMessage">
-          <label>Alamat Email</label>
-          <input type="email" placeholder="Masukkan alamat email" required />
-
-          <label>Kata Sandi</label>
-          <input type="password" placeholder="Masukkan kata sandi" required />
-
-          <button type="submit" class="btn-gold modal-submit">
-            {{ modalType === 'login' ? 'MASUK' : 'DAFTAR' }}
-          </button>
-        </form>
-
-        <p class="switch-modal">
-          {{
-            modalType === 'login'
-              ? 'Belum memiliki akun?'
-              : 'Sudah memiliki akun?'
-          }}
-          <button
-            @click="openModal(modalType === 'login' ? 'register' : 'login')"
-          >
-            {{ modalType === 'login' ? 'Daftar' : 'Login' }}
-          </button>
-        </p>
-
-        <p v-if="modalMessage" class="modal-message">
-          {{ modalMessage }}
-        </p>
-      </div>
-    </div>
   </div>
 </template>
 
+
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
+
+const emit = defineEmits(['go-login', 'go-register'])
 
 const heroImages = [
   '/image/pengadilan-1.jpg',
@@ -225,29 +173,12 @@ const heroImages = [
 ]
 
 const currentImage = ref(0)
-const showModal = ref(false)
-const modalType = ref('login')
-const modalMessage = ref('')
+
 let slideInterval = null
 
 function nextSlide() {
-  currentImage.value = (currentImage.value + 1) % heroImages.length
-}
-
-function openModal(type) {
-  modalType.value = type
-  modalMessage.value = ''
-  showModal.value = true
-}
-
-function closeModal() {
-  showModal.value = false
-  modalMessage.value = ''
-}
-
-function showMessage() {
-  modalMessage.value =
-    'Form tampilan sudah siap. Proses autentikasi perlu dihubungkan dengan backend.'
+  currentImage.value =
+    (currentImage.value + 1) % heroImages.length
 }
 
 onMounted(() => {
@@ -258,6 +189,7 @@ onUnmounted(() => {
   clearInterval(slideInterval)
 })
 </script>
+
 
 <style scoped>
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Montserrat:wght@300;400;500;600;700&display=swap');
