@@ -12,7 +12,7 @@
       <header class="navbar">
         <a href="#beranda" class="logo">
           PANTAU<span>-HUKUM</span>
-          <small>PORTAL LAYANAN HUKUM</small>
+          <small>PORTAL LAYANAN HUKUM DIGITAL</small>
         </a>
 
         <nav>
@@ -47,7 +47,7 @@
         <p>
           Akses informasi perkara, pantau perkembangan proses hukum,
           kelola antrean layanan, dan dapatkan informasi jadwal
-          persidangan dalam satu platform.
+          persidangan anda.
         </p>
 
         <div class="hero-buttons">
