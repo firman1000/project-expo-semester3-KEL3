@@ -6,3 +6,4 @@ $controller = new UserController();
 
 $controller->index();
 
+?>
