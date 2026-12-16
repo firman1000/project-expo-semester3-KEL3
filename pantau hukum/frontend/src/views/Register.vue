@@ -1,4 +1,3 @@
-
 <template>
   <div class="register-page">
     <div class="register-card">

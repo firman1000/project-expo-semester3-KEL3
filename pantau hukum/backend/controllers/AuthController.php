@@ -1,4 +1,5 @@
 <?php
+
 require_once __DIR__ . '/SessionController.php';
 require_once __DIR__ . '/../config/database.php';
 
@@ -10,12 +11,10 @@ class AuthController
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             http_response_code(405);
-
             echo json_encode([
                 'status' => 'error',
                 'pesan' => 'Metode tidak diizinkan.'
             ]);
-
             return;
         }
 
@@ -28,34 +27,28 @@ class AuthController
 
         if ($nama === '' || $email === '' || $telepon === '' || $password === '') {
             http_response_code(400);
-
             echo json_encode([
                 'status' => 'error',
                 'pesan' => 'Semua kolom wajib diisi.'
             ]);
-
             return;
         }
 
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             http_response_code(400);
-
             echo json_encode([
                 'status' => 'error',
                 'pesan' => 'Format email tidak valid.'
             ]);
-
             return;
         }
 
         if (strlen($password) < 8) {
             http_response_code(400);
-
             echo json_encode([
                 'status' => 'error',
                 'pesan' => 'Password minimal 8 karakter.'
             ]);
-
             return;
         }
 
@@ -70,12 +63,10 @@ class AuthController
 
             if ($cek->fetch()) {
                 http_response_code(409);
-
                 echo json_encode([
                     'status' => 'error',
                     'pesan' => 'Email sudah terdaftar.'
                 ]);
-
                 return;
             }
 
@@ -103,7 +94,6 @@ class AuthController
 
         } catch (PDOException $e) {
             http_response_code(500);
-
             echo json_encode([
                 'status' => 'error',
                 'pesan' => 'Terjadi kesalahan pada database.'
@@ -140,34 +130,51 @@ class AuthController
 
         global $pdo;
 
-        $query = $pdo->prepare(
-            "SELECT id_user, nama_lengkap, email, password, role
-             FROM users
-             WHERE email = ?"
-        );
+        try {
+            $query = $pdo->prepare(
+                "SELECT
+                    id_user,
+                    nama_lengkap,
+                    email,
+                    nomor_telepon,
+                    foto_profil,
+                    password,
+                    role
+                 FROM users
+                 WHERE email = ?
+                 LIMIT 1"
+            );
 
-        $query->execute([$email]);
-        $user = $query->fetch();
+            $query->execute([$email]);
 
-        if (!$user || !password_verify($password, $user['password'])) {
-            http_response_code(401);
-            echo json_encode([
-                'status' => 'error',
-                'pesan' => 'Email atau password salah.'
-            ]);
-            return;
-        }
+            $user = $query->fetch(PDO::FETCH_ASSOC);
 
-        unset($user['password']);
+            if (!$user || !password_verify($password, $user['password'])) {
+                http_response_code(401);
+                echo json_encode([
+                    'status' => 'error',
+                    'pesan' => 'Email atau password salah.'
+                ]);
+                return;
+            }
+
+            unset($user['password']);
 
             $session = new SessionController();
             $session->setUser($user);
 
-        echo json_encode([
+            echo json_encode([
                 'status' => 'success',
-                 'pesan' => 'Login berhasil.',
-                 'data' => $user
-        ]);
-    }
+                'pesan' => 'Login berhasil.',
+                'data' => $user
+            ]);
 
+        } catch (PDOException $e) {
+            http_response_code(500);
+            echo json_encode([
+                'status' => 'error',
+                'pesan' => 'Terjadi kesalahan saat login.'
+            ]);
+        }
+    }
 }

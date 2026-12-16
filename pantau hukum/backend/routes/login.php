@@ -1,4 +1,3 @@
-
 <?php
 
 $allowedOrigin = 'http://localhost:5173';

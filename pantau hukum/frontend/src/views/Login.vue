@@ -1,4 +1,3 @@
-
 <template>
   <div class="login-overlay" @click.self="emit('go-home')">
     <h1 style="color: white; position: absolute; top: 20px;">
