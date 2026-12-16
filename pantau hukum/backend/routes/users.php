@@ -6,4 +6,4 @@ $controller = new UserController();
 
 $controller->index();
 
-12345
+12345hghghhg
