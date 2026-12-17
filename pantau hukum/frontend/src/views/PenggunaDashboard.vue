@@ -277,6 +277,116 @@
         </div>
       </div>
 
+<!-- MODAL PENDAFTARAN ANTREAN -->
+<div
+  v-if="modalAntreanTerbuka"
+  class="queue-overlay"
+  @click.self="tutupFormAntrean"
+>
+  <div class="queue-modal">
+
+    <button
+      type="button"
+      class="queue-close"
+      @click="tutupFormAntrean"
+    >
+      ×
+    </button>
+
+    <span class="queue-label">PANTAU-HUKUM</span>
+
+    <h2>Formulir Pendaftaran Antrean</h2>
+
+    <p class="queue-description">
+      Silakan pilih layanan dan tanggal kunjungan Anda.
+    </p>
+
+    <form @submit.prevent="daftarAntrean">
+
+      <div class="queue-form-group">
+        <label>Pilih Layanan</label>
+
+        <select
+          v-model="idLayananDipilih"
+          required
+        >
+          <option value="" disabled>
+            -- Pilih Layanan --
+          </option>
+
+          <option
+            v-for="layanan in daftarLayananAktif"
+            :key="layanan.id_layanan"
+            :value="layanan.id_layanan"
+          >
+            {{ layanan.nama_layanan }}
+          </option>
+        </select>
+
+        <small v-if="daftarLayananAktif.length === 0">
+          Belum ada layanan aktif yang tersedia.
+        </small>
+      </div>
+
+      <div
+        v-if="idLayananDipilih"
+        class="selected-service"
+      >
+        <strong>Deskripsi Layanan</strong>
+
+        <p>
+          {{
+            daftarLayananAktif.find(
+              item => Number(item.id_layanan) === Number(idLayananDipilih)
+            )?.deskripsi || 'Tidak ada deskripsi layanan.'
+          }}
+        </p>
+      </div>
+
+      <div class="queue-form-group">
+        <label>Tanggal Antrean</label>
+
+        <input
+          v-model="tanggalAntrean"
+          type="date"
+          :min="tanggalHariIni()"
+          required
+        />
+      </div>
+
+      <p v-if="errorAntrean" class="queue-error">
+        {{ errorAntrean }}
+      </p>
+
+      <div class="queue-actions">
+        <button
+          type="button"
+          class="queue-cancel"
+          @click="tutupFormAntrean"
+        >
+          Batal
+        </button>
+
+        <button
+          type="submit"
+          class="queue-submit"
+          :disabled="
+            sedangDaftarAntrean ||
+            daftarLayananAktif.length === 0
+          "
+        >
+          {{
+            sedangDaftarAntrean
+              ? 'Memproses...'
+              : 'Daftar Antrean'
+          }}
+        </button>
+      </div>
+
+    </form>
+  </div>
+</div>
+
       <!-- WELCOME BANNER -->
       <section class="welcome-banner">
         <div class="banner-content">
@@ -337,7 +447,12 @@
               Daftarkan diri untuk mendapatkan nomor antrean
               layanan hukum.
             </p>
-            <button type="button" disabled>Daftar Sekarang</button>
+            <button
+              type="button"
+              @click="bukaFormAntrean"
+            >
+              Daftar Sekarang
+            </button>
           </div>
 
           <div class="service-card" id="perkara">
@@ -371,6 +486,86 @@
           </div>
         </div>
       </section>
+
+<!-- STATUS ANTREAN SAYA -->
+<section class="section" id="status-antrean">
+
+  <div class="section-heading">
+    <div class="queue-heading">
+      <div>
+        <h2>Antrean Saya</h2>
+        <p>Pantau nomor dan status antrean layanan Anda.</p>
+      </div>
+
+      <button
+        type="button"
+        class="queue-refresh"
+        @click="muatAntreanSaya"
+      >
+        ↻ Refresh
+      </button>
+    </div>
+  </div>
+
+  <div class="queue-table-card">
+
+    <div class="queue-table-wrapper">
+      <table class="queue-table">
+
+        <thead>
+          <tr>
+            <th>No.</th>
+            <th>Nomor Antrean</th>
+            <th>Nama Layanan</th>
+            <th>Tanggal</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr v-if="daftarAntreanSaya.length === 0">
+            <td colspan="5" class="queue-empty">
+              Anda belum memiliki antrean.
+            </td>
+          </tr>
+
+          <tr
+            v-for="(antrean, index) in daftarAntreanSaya"
+            :key="antrean.id_antrean"
+          >
+            <td>{{ index + 1 }}</td>
+
+            <td class="queue-number">
+              A-{{ String(antrean.nomor_antrean).padStart(3, '0') }}
+            </td>
+
+            <td>{{ antrean.nama_layanan }}</td>
+
+            <td>
+              {{ formatTanggalAntrean(antrean.tanggal_antrean) }}
+            </td>
+
+            <td>
+              <span
+                class="queue-status"
+                :class="antrean.status_antrean"
+              >
+                {{ labelStatusAntrean(antrean.status_antrean) }}
+              </span>
+            </td>
+          </tr>
+
+        </tbody>
+      </table>
+    </div>
+
+    <p class="queue-table-footer">
+      Total antrean: {{ daftarAntreanSaya.length }}
+    </p>
+
+  </div>
+</section>
 
       <!-- RIWAYAT LAYANAN -->
       <section class="history-section" id="riwayat">
@@ -427,6 +622,26 @@ const statistik = ref({
   total_perkara: 0
 })
 
+// DATA PENDAFTARAN ANTREAN
+const modalAntreanTerbuka = ref(false)
+const daftarLayananAktif = ref([])
+const daftarAntreanSaya = ref([])
+
+const idLayananDipilih = ref('')
+const tanggalAntrean = ref('')
+const sedangDaftarAntrean = ref(false)
+const pesanAntrean = ref('')
+const errorAntrean = ref('')
+
+// Tanggal hari ini dalam format YYYY-MM-DD
+function tanggalHariIni() {
+  const sekarang = new Date()
+  const tahun = sekarang.getFullYear()
+  const bulan = String(sekarang.getMonth() + 1).padStart(2, '0')
+  const hari = String(sekarang.getDate()).padStart(2, '0')
+
+  return `${tahun}-${bulan}-${hari}`
+}
 // FORM PROFIL
 const formProfil = reactive({
   nama_lengkap: '',
@@ -679,6 +894,143 @@ async function ubahPassword() {
   }
 }
 
+// MEMBUKA FORM PENDAFTARAN ANTREAN
+async function bukaFormAntrean() {
+  modalAntreanTerbuka.value = true
+  pesanAntrean.value = ''
+  errorAntrean.value = ''
+
+  tanggalAntrean.value = tanggalHariIni()
+  idLayananDipilih.value = ''
+
+  await muatLayananAktif()
+}
+
+// MENUTUP FORM ANTREAN
+function tutupFormAntrean() {
+  modalAntreanTerbuka.value = false
+  pesanAntrean.value = ''
+  errorAntrean.value = ''
+}
+
+// MENGAMBIL LAYANAN AKTIF
+async function muatLayananAktif() {
+  try {
+    const hasil = await apiRequest('layanan.php')
+
+    if (hasil.status !== 'success') {
+      throw new Error(
+        hasil.pesan || 'Gagal mengambil daftar layanan.'
+      )
+    }
+
+    daftarLayananAktif.value = (hasil.data || []).filter(
+      layanan =>
+        String(layanan.status).toLowerCase() === 'aktif'
+    )
+
+  } catch (error) {
+    errorAntrean.value = error.message
+  }
+}
+
+// MENGAMBIL ANTREAN MILIK PENGGUNA
+async function muatAntreanSaya() {
+  try {
+    const hasil = await apiRequest('antrean.php')
+
+    if (hasil.status !== 'success') {
+      throw new Error(
+        hasil.pesan || 'Gagal mengambil data antrean.'
+      )
+    }
+
+    daftarAntreanSaya.value = hasil.data || []
+
+    statistik.value.total_antrean =
+      daftarAntreanSaya.value.length
+    await Promise.all([
+      muatLayananAktif(),
+      muatAntreanSaya()
+    ])
+  } catch (error) {
+    errorAntrean.value = error.message
+  }
+}
+
+// MENDAFTARKAN ANTREAN
+async function daftarAntrean() {
+  pesanAntrean.value = ''
+  errorAntrean.value = ''
+
+  if (!idLayananDipilih.value) {
+    errorAntrean.value = 'Silakan pilih layanan terlebih dahulu.'
+    return
+  }
+
+  if (!tanggalAntrean.value) {
+    errorAntrean.value = 'Silakan pilih tanggal antrean.'
+    return
+  }
+
+  sedangDaftarAntrean.value = true
+
+  try {
+    const hasil = await apiRequest('antrean.php', {
+      method: 'POST',
+      body: JSON.stringify({
+        id_layanan: Number(idLayananDipilih.value),
+        tanggal_antrean: tanggalAntrean.value
+      })
+    })
+
+    if (hasil.status !== 'success') {
+      throw new Error(
+        hasil.pesan || 'Pendaftaran antrean gagal.'
+      )
+    }
+
+    pesanAntrean.value = hasil.pesan
+
+    await muatAntreanSaya()
+
+    // Tutup formulir setelah berhasil
+    modalAntreanTerbuka.value = false
+
+    alert(
+      `${hasil.pesan}\nNomor antrean Anda: ${hasil.data.nomor_antrean}`
+    )
+
+  } catch (error) {
+    errorAntrean.value = error.message
+
+  } finally {
+    sedangDaftarAntrean.value = false
+  }
+}
+
+// FORMAT TANGGAL ANTREAN
+function formatTanggalAntrean(tanggal) {
+  if (!tanggal) return '-'
+
+  const bagian = String(tanggal).substring(0, 10).split('-')
+
+  if (bagian.length !== 3) return tanggal
+
+  return `${bagian[2]}-${bagian[1]}-${bagian[0]}`
+}
+
+// LABEL STATUS ANTREAN
+function labelStatusAntrean(status) {
+  const label = {
+    menunggu: 'Menunggu',
+    dipanggil: 'Dipanggil',
+    selesai: 'Selesai',
+    batal: 'Dibatalkan'
+  }
+
+  return label[status] || status
+}
 // MENGAMBIL DATA PROFIL DAN STATISTIK
 onMounted(async () => {
   try {
@@ -1542,4 +1894,273 @@ onBeforeUnmount(() => {
     padding: 28px 22px;
   }
 }
+
+/* MODAL ANTREAN */
+.queue-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.78);
+}
+
+.queue-modal {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  padding: 32px;
+  box-sizing: border-box;
+  border: 1px solid #c9a65b;
+  border-radius: 12px;
+  background: #091426;
+  color: white;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.5);
+}
+
+.queue-close {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  border: none;
+  background: transparent;
+  color: #e5c77f;
+  font-size: 27px;
+  cursor: pointer;
+}
+
+.queue-label {
+  color: #d5b66f;
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+.queue-modal h2 {
+  margin: 12px 0;
+  color: #e5c77f;
+  font-size: 21px;
+}
+
+.queue-description {
+  color: #cbd3df;
+  font-size: 13px;
+  line-height: 1.6;
+  margin-bottom: 25px;
+}
+
+.queue-form-group {
+  margin-bottom: 20px;
+}
+
+.queue-form-group label {
+  display: block;
+  color: #e5c77f;
+  margin-bottom: 9px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.queue-form-group input,
+.queue-form-group select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px;
+  border: 1px solid #526078;
+  border-radius: 6px;
+  outline: none;
+  background: #10243e;
+  color: white;
+}
+
+.queue-form-group input:focus,
+.queue-form-group select:focus {
+  border-color: #e5c77f;
+}
+
+.queue-form-group select option {
+  background: #10243e;
+}
+
+.queue-form-group small {
+  display: block;
+  margin-top: 8px;
+  color: #ffb4b4;
+  font-size: 12px;
+}
+
+.selected-service {
+  padding: 13px;
+  margin-bottom: 20px;
+  border: 1px solid #8c713e;
+  border-radius: 6px;
+  background: #10243e;
+}
+
+.selected-service strong {
+  color: #e5c77f;
+  font-size: 13px;
+}
+
+.selected-service p {
+  color: #dce3ed;
+  font-size: 12px;
+  line-height: 1.6;
+  margin-bottom: 0;
+}
+
+.queue-error {
+  color: #ffaaaa;
+  background: #472323;
+  padding: 11px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+
+.queue-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.queue-actions button {
+  flex: 1;
+  padding: 13px;
+  border-radius: 6px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.queue-cancel {
+  border: 1px solid #a8894c;
+  background: transparent;
+  color: #e5c77f;
+}
+
+.queue-submit {
+  border: 1px solid #c9a65b;
+  background: #c9a65b;
+  color: #091426;
+}
+
+.queue-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* TABEL ANTREAN */
+.queue-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.queue-refresh {
+  padding: 10px 15px;
+  border: 1px solid #c9a65b;
+  border-radius: 6px;
+  background: #10243e;
+  color: #e5c77f;
+  cursor: pointer;
+}
+
+.queue-table-card {
+  padding: 20px;
+  border: 1px solid #a8894c;
+  border-radius: 9px;
+  background: rgba(9, 20, 38, 0.94);
+}
+
+.queue-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.queue-table {
+  width: 100%;
+  min-width: 650px;
+  border-collapse: collapse;
+}
+
+.queue-table th {
+  padding: 14px;
+  text-align: left;
+  white-space: nowrap;
+  background: #263852;
+  color: #e5c77f;
+}
+
+.queue-table td {
+  padding: 14px;
+  border-bottom: 1px solid #34445c;
+  color: #e0e5ed;
+}
+
+.queue-table tbody tr:hover {
+  background: #192a43;
+}
+
+.queue-number {
+  color: #e5c77f !important;
+  font-weight: bold;
+}
+
+.queue-status {
+  display: inline-block;
+  padding: 6px 11px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.queue-status.menunggu {
+  background: #51421e;
+  color: #f5dc91;
+}
+
+.queue-status.dipanggil {
+  background: #164a64;
+  color: #a8e5ff;
+}
+
+.queue-status.selesai {
+  background: #174b35;
+  color: #a5e9bd;
+}
+
+.queue-status.batal {
+  background: #56302c;
+  color: #ffc0b8;
+}
+
+.queue-empty {
+  text-align: center;
+  padding: 30px !important;
+  color: #aeb9ca !important;
+}
+
+.queue-table-footer {
+  margin-top: 16px;
+  color: #aeb9ca;
+  font-size: 12px;
+}
+
+/* RESPONSIVE MODAL DAN TABEL */
+@media (max-width: 600px) {
+  .queue-modal {
+    padding: 27px 20px;
+  }
+
+  .queue-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .queue-table-card {
+    padding: 12px;
+  }
+}
+
 </style>

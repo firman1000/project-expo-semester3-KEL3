@@ -1,70 +1,127 @@
+
 <?php
 
 require_once __DIR__ . '/../config/cors.php';
 require_once __DIR__ . '/../middleware/AuthMiddleware.php';
 require_once __DIR__ . '/../controllers/LayananController.php';
 
+header('Content-Type: application/json');
+
 $middleware = new AuthMiddleware();
 $user = $middleware->checkLogin();
 
 $controller = new LayananController();
 
-header('Content-Type: application/json');
+$method = $_SERVER['REQUEST_METHOD'];
 
-if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+switch ($method) {
 
-    $controller->semua();
+    // Mengambil data layanan
+    case 'GET':
+        $controller->semua();
+        break;
 
-} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // Menambahkan layanan
+    case 'POST':
 
-    if ($user['role'] !== 'admin') {
-        http_response_code(403);
+        if ($user['role'] !== 'admin') {
+            http_response_code(403);
+
+            echo json_encode([
+                'status' => 'error',
+                'pesan' => 'Hanya admin yang dapat menambahkan layanan.'
+            ]);
+
+            break;
+        }
+
+        $data = json_decode(
+            file_get_contents('php://input'),
+            true
+        ) ?? [];
+
+        $controller->tambah($data);
+        break;
+
+    // Mengubah layanan
+    case 'PUT':
+
+        if ($user['role'] !== 'admin') {
+            http_response_code(403);
+
+            echo json_encode([
+                'status' => 'error',
+                'pesan' => 'Hanya admin yang dapat mengubah layanan.'
+            ]);
+
+            break;
+        }
+
+        $id = filter_input(
+            INPUT_GET,
+            'id',
+            FILTER_VALIDATE_INT
+        );
+
+        if (!$id || $id < 1) {
+            http_response_code(422);
+
+            echo json_encode([
+                'status' => 'error',
+                'pesan' => 'ID layanan tidak valid.'
+            ]);
+
+            break;
+        }
+
+        $data = json_decode(
+            file_get_contents('php://input'),
+            true
+        ) ?? [];
+
+        $controller->ubah($id, $data);
+        break;
+
+    // Menghapus layanan
+    case 'DELETE':
+
+        if ($user['role'] !== 'admin') {
+            http_response_code(403);
+
+            echo json_encode([
+                'status' => 'error',
+                'pesan' => 'Hanya admin yang dapat menghapus layanan.'
+            ]);
+
+            break;
+        }
+
+        $id = filter_input(
+            INPUT_GET,
+            'id',
+            FILTER_VALIDATE_INT
+        );
+
+        if (!$id || $id < 1) {
+            http_response_code(422);
+
+            echo json_encode([
+                'status' => 'error',
+                'pesan' => 'ID layanan tidak valid.'
+            ]);
+
+            break;
+        }
+
+        $controller->hapus($id);
+        break;
+
+    default:
+        http_response_code(405);
 
         echo json_encode([
             'status' => 'error',
-            'pesan' => 'Hanya admin yang dapat menambahkan layanan.'
+            'pesan' => 'Metode tidak diizinkan.'
         ]);
-
-        exit;
-    }
-
-    $data = json_decode(file_get_contents('php://input'), true) ?? [];
-    $controller->tambah($data);
-
-} elseif ($_SERVER['REQUEST_METHOD'] === 'DELETE') {
-
-    if ($user['role'] !== 'admin') {
-        http_response_code(403);
-
-        echo json_encode([
-            'status' => 'error',
-            'pesan' => 'Hanya admin yang dapat menghapus layanan.'
-        ]);
-
-        exit;
-    }
-
-    $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
-
-    if (!$id || $id < 1) {
-        http_response_code(422);
-
-        echo json_encode([
-            'status' => 'error',
-            'pesan' => 'ID layanan tidak valid.'
-        ]);
-
-        exit;
-    }
-
-    $controller->hapus($id);
-
-} else {
-
-    http_response_code(405);
-
-    echo json_encode([
-        'status' => 'error',
-        'pesan' => 'Metode tidak diizinkan.'
-    ]);
+        break;
 }

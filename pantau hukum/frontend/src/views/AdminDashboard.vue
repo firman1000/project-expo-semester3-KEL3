@@ -18,7 +18,11 @@
           <span>⌂</span> Dashboard
         </a>
 
-        <a href="#" class="menu-disabled" @click.prevent>
+        <a
+          href="#pengguna"
+          :class="{ active: halamanAktif === 'pengguna' }"
+          @click.prevent="halamanAktif = 'pengguna'"
+        >
           <span>♙</span> Data Pengguna
         </a>
 
@@ -30,13 +34,22 @@
           <span>⚖</span> Data Layanan
         </a>
 
-        <a href="#" class="menu-disabled" @click.prevent>
-          <span>▤</span> Antrean
-        </a>
-
-        <a href="#" class="menu-disabled" @click.prevent>
+        <a
+          href="#perkara"
+          :class="{ active: halamanAktif === 'perkara' }"
+          @click.prevent="halamanAktif = 'perkara'"
+        >
           <span>▣</span> Data Perkara
         </a>
+
+        <a
+          href="#antrean"
+          :class="{ active: halamanAktif === 'antrean' }"
+          @click.prevent="halamanAktif = 'antrean'"
+        >
+          <span>▦</span> Antrean
+        </a>
+
 
         <a href="#" class="menu-disabled" @click.prevent>
           <span>▦</span> Jadwal Sidang
@@ -73,6 +86,18 @@
               <strong>{{ namaAdmin }}</strong>!
             </p>
           </div>
+
+          <!-- TOMBOL REFRESH DASHBOARD -->
+        <button
+          type="button"
+          class="refresh-dashboard-button"
+          @click="muatDashboard"
+          :disabled="sedangMemuatDashboard"
+        >
+          <span>{{ sedangMemuatDashboard ? '⟳' : '↻' }}</span>
+          {{ sedangMemuatDashboard ? 'Memuat...' : 'Refresh Dashboard' }}
+        </button>
+
 
           <!-- MENU PROFIL -->
           <div class="profile-menu-wrapper">
@@ -201,7 +226,10 @@
                 Informasi dan pengelolaan akun pengguna
                 yang terdaftar di dalam sistem.
               </p>
-              <button type="button" disabled>
+              <button
+                type="button"
+                @click="halamanAktif = 'pengguna'"
+              >
                 Kelola Pengguna
               </button>
             </div>
@@ -240,7 +268,10 @@
                 Pantau perkembangan dan pembaruan
                 status perkara pengguna.
               </p>
-              <button type="button" disabled>
+              <button
+                type="button"
+                @click="halamanAktif = 'perkara'"
+              >
                 Kelola Perkara
               </button>
             </div>
@@ -307,6 +338,68 @@
 
         <Layanan />
       </template>
+
+            <!-- HALAMAN DATA PENGGUNA -->
+      <template v-else-if="halamanAktif === 'pengguna'">
+        <header class="topbar">
+          <div>
+            <p class="breadcrumb">PANTAU-HUKUM / ADMIN</p>
+            <h1>Data Pengguna</h1>
+            <p class="welcome-user">
+              Lihat dan pantau akun pengguna yang terdaftar.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            class="back-button"
+            @click="halamanAktif = 'dashboard'"
+          >
+            ← Dashboard
+          </button>
+        </header>
+
+        <DataPengguna />
+      </template>
+
+
+    <!-- HALAMAN DATA PERKARA -->
+    <template v-else-if="halamanAktif === 'perkara'">
+      <header class="topbar">
+        <div>
+          <p class="breadcrumb">PANTAU-HUKUM / ADMIN</p>
+          <h1>Data Perkara</h1>
+          <p class="welcome-user">
+            Kelola dan pantau data perkara pengguna.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="back-button"
+          @click="halamanAktif = 'dashboard'"
+        >
+          ← Dashboard
+        </button>
+      </header>
+
+      <DataPerkara />
+    </template>
+
+      <!--HALAMAN ANTRIAN-->
+      <template v-else-if="halamanAktif === 'antrean'">
+    <header class="topbar">
+      <div>
+        <p class="breadcrumb">PANTAU-HUKUM / ADMIN</p>
+        <h1>Data Antrean</h1>
+        <p class="welcome-user">
+          Kelola dan pantau antrean pengguna.
+        </p>
+      </div>
+    </header>
+
+    <Antrean />
+  </template>
 
       <!-- MODAL PENGATURAN AKUN -->
       <div
@@ -531,6 +624,9 @@ import {
 
 import { apiRequest } from '../services/api'
 import Layanan from './Layanan.vue'
+import DataPengguna from './DataPengguna.vue'
+import DataPerkara from './DataPerkara.vue'
+import Antrean from './Antrean.vue'
 
 defineEmits(['logout'])
 
@@ -540,6 +636,9 @@ const halamanAktif = ref('dashboard')
 // DATA ADMIN
 const namaAdmin = ref('Admin')
 const pesanError = ref('')
+
+// STATUS REFRESH DASHBOARD
+const sedangMemuatDashboard = ref(false)
 
 const profil = ref({
   id_user: null,
@@ -665,19 +764,26 @@ async function muatProfil() {
   isiFormProfil(hasil.data)
 }
 
-// MENGAMBIL DASHBOARD DAN STATISTIK
+
+// MEMUAT DASHBOARD DAN STATISTIK
 async function muatDashboard() {
+  if (sedangMemuatDashboard.value) return
+
+  sedangMemuatDashboard.value = true
+  pesanError.value = ''
+
   try {
+    // MEMUAT DATA ADMIN
     const hasilAdmin = await apiRequest('admin.php')
 
-    if (hasilAdmin.data?.nama_lengkap) {
+    if (
+      hasilAdmin.status === 'success' &&
+      hasilAdmin.data?.nama_lengkap
+    ) {
       namaAdmin.value = hasilAdmin.data.nama_lengkap
     }
-  } catch (error) {
-    pesanError.value = error.message
-  }
 
-  try {
+    // MEMUAT STATISTIK DASHBOARD
     const hasilStatistik = await apiRequest('dashboard.php')
 
     if (
@@ -697,11 +803,22 @@ async function muatDashboard() {
         jadwal_sidang:
           hasilStatistik.data.jadwal_sidang ?? 0
       }
+    } else {
+      throw new Error(
+        hasilStatistik.pesan ||
+        'Data statistik dashboard gagal dimuat.'
+      )
     }
+
   } catch (error) {
-    pesanError.value = error.message
+    pesanError.value =
+      error.message || 'Gagal memperbarui dashboard.'
+
+  } finally {
+    sedangMemuatDashboard.value = false
   }
 }
+
 
 // MEMBUKA PENGATURAN
 function bukaPengaturan() {
@@ -1212,6 +1329,42 @@ onBeforeUnmount(() => {
   color: #e5c77f;
   font-size: 18px;
 }
+
+
+/* REFRESH DASHBOARD */
+.refresh-dashboard-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 17px;
+  border: 1px solid #c9a65b;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #c99a3c, #93651f);
+  color: white;
+  font-size: 12px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.3s;
+  white-space: nowrap;
+}
+
+.refresh-dashboard-button span {
+  font-size: 17px;
+}
+
+.refresh-dashboard-button:hover:not(:disabled) {
+  background: linear-gradient(135deg, #e5c36b, #c99a3c);
+  color: #091426;
+  transform: translateY(-2px);
+}
+
+.refresh-dashboard-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
 
 /* DROPDOWN */
 .profile-dropdown {

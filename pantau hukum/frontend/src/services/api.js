@@ -1,4 +1,5 @@
-const API_URL = 'http://localhost/pantau-backend/routes'
+
+const API_URL = 'http://localhost:8000/routes'
 
 export async function apiRequest(endpoint, options = {}) {
   const headers = { ...options.headers }

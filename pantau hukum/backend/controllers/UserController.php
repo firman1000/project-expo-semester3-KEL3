@@ -8,19 +8,41 @@ class UserController
     {
         global $pdo;
 
-        $query = $pdo->query(
-            "SELECT id_user, nama_lengkap, email, nomor_telepon, role
-             FROM users
-             ORDER BY id_user DESC"
-        );
+        header('Content-Type: application/json; charset=UTF-8');
 
-        $users = $query->fetchAll();
+        try {
+            $query = $pdo->prepare(
+                "SELECT
+                    id_user,
+                    nama_lengkap,
+                    email,
+                    nomor_telepon,
+                    role,
+                    created_at
+                 FROM users
+                 WHERE role = :role
+                 ORDER BY id_user DESC"
+            );
 
-        header('Content-Type: application/json');
+            $query->execute([
+                ':role' => 'pengguna'
+            ]);
 
-        echo json_encode([
-            'status' => 'success',
-            'data' => $users
-        ]);
+            $users = $query->fetchAll();
+
+            echo json_encode([
+                'status' => 'success',
+                'pesan' => 'Data pengguna berhasil dimuat.',
+                'data' => $users
+            ]);
+
+        } catch (PDOException $e) {
+            http_response_code(500);
+
+            echo json_encode([
+                'status' => 'error',
+                'pesan' => 'Gagal mengambil data pengguna.'
+            ]);
+        }
     }
 }
