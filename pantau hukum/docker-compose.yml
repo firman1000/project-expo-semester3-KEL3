@@ -4,16 +4,13 @@ services:
     image: mariadb:10.11
     container_name: pantau-hukum-db
     restart: unless-stopped
-
     environment:
       MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
       MARIADB_DATABASE: pantau_hukum
       MARIADB_USER: pantau_user
       MARIADB_PASSWORD: ${DB_PASSWORD}
-
     ports:
       - "3307:3306"
-
     volumes:
       - pantau_hukum_data:/var/lib/mysql
       - ./database/pantau_hukum_backup.sql:/docker-entrypoint-initdb.d/01_backup.sql:ro
@@ -22,25 +19,31 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-
     container_name: pantau-hukum-backend
     restart: unless-stopped
-
     ports:
       - "8000:80"
-
     environment:
       DB_HOST: database
       DB_PORT: 3306
       DB_NAME: pantau_hukum
       DB_USER: pantau_user
       DB_PASSWORD: ${DB_PASSWORD}
-
     depends_on:
       - database
-
     volumes:
       - ./backend/uploads:/var/www/html/uploads
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: pantau-hukum-frontend
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
 
 volumes:
   pantau_hukum_data:

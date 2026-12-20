@@ -1,4 +1,4 @@
-FROM php:8.3-apache
+FROM php:8.3-apache-bookworm
 
 # Instal ekstensi PHP untuk MariaDB/MySQL
 RUN docker-php-ext-install pdo pdo_mysql
