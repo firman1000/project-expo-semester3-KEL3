@@ -1,0 +1,9 @@
+.git
+.gitignore
+.env
+.env.*
+*.log
+test-docker-db.php
+test-koneksi.php
+Dockerfile
+.dockerignore

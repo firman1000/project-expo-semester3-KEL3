@@ -1,13 +1,16 @@
 <?php
 
-$host = 'localhost';
-$dbname = 'pantau_hukum';
-$username = 'root';
-$password = '';
+$host = getenv('DB_HOST') ?: '127.0.0.1';
+$port = getenv('DB_PORT') ?: '3307';
+$dbname = getenv('DB_NAME') ?: 'pantau_hukum';
+$username = getenv('DB_USER') ?: 'pantau_user';
+
+// Isi fallback dengan password lokal yang saat ini sudah digunakan.
+$password = getenv('DB_PASSWORD') ?: 'ISI_PASSWORD_DATABASE_LOKAL';
 
 try {
     $pdo = new PDO(
-        "mysql:host=$host;dbname=$dbname;charset=utf8mb4",
+        "mysql:host=$host;port=$port;dbname=$dbname;charset=utf8mb4",
         $username,
         $password,
         [
@@ -18,5 +21,10 @@ try {
     );
 
 } catch (PDOException $e) {
-    die("Koneksi database gagal: " . $e->getMessage());
+    error_log('Koneksi database gagal: ' . $e->getMessage());
+    http_response_code(500);
+    die(json_encode([
+        'status' => 'error',
+        'pesan' => 'Koneksi database gagal.'
+    ]));
 }
