@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/../config/database.php';
@@ -257,6 +256,46 @@ class PerkaraController
                 'status' => 'error',
                 'pesan' => 'Gagal memperbarui status perkara.',
                 'detail' => $e->getMessage()
+            ]);
+        }
+    }
+        // Mengambil perkara milik pengguna yang sedang login
+    public function perkaraSaya($idUser)
+    {
+        global $pdo;
+
+        try {
+            $query = $pdo->prepare(
+                "SELECT
+                    id_perkara,
+                    nomor_perkara,
+                    nama_perkara,
+                    jenis_perkara,
+                    status_perkara,
+                    created_at
+                FROM perkara
+                WHERE id_user = ?
+                ORDER BY id_perkara DESC"
+            );
+
+            $query->execute([$idUser]);
+
+            $perkara = $query->fetchAll(PDO::FETCH_ASSOC);
+
+            http_response_code(200);
+
+            echo json_encode([
+                'status' => 'success',
+                'pesan' => 'Data perkara Anda berhasil dimuat.',
+                'data' => $perkara
+            ]);
+
+        } catch (PDOException $e) {
+            http_response_code(500);
+
+            echo json_encode([
+                'status' => 'error',
+                'pesan' => 'Gagal memuat data perkara Anda.'
             ]);
         }
     }
