@@ -614,6 +614,7 @@
   </div>
 </template>
 
+
 <script setup>
 import {
   ref,
@@ -622,7 +623,8 @@ import {
   onBeforeUnmount
 } from 'vue'
 
-import { apiRequest } from '../services/api'
+import { apiRequest } from '../../services/api'
+
 import Layanan from './Layanan.vue'
 import DataPengguna from './DataPengguna.vue'
 import DataPerkara from './DataPerkara.vue'
@@ -764,7 +766,6 @@ async function muatProfil() {
   isiFormProfil(hasil.data)
 }
 
-
 // MEMUAT DASHBOARD DAN STATISTIK
 async function muatDashboard() {
   if (sedangMemuatDashboard.value) return
@@ -818,7 +819,6 @@ async function muatDashboard() {
     sedangMemuatDashboard.value = false
   }
 }
-
 
 // MEMBUKA PENGATURAN
 function bukaPengaturan() {
@@ -1087,6 +1087,7 @@ onBeforeUnmount(() => {
   hapusPreviewSementara()
 })
 </script>
+
 
 <style scoped>
 /* BACKGROUND UTAMA */

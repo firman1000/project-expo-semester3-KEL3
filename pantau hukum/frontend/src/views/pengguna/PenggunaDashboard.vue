@@ -10,14 +10,14 @@
       <div class="sidebar-line"></div>
 
       <nav class="navigation">
-        <a href="#dashboard" class="active"><span>⌂</span> Dashboard</a>
-        <a href="#layanan"><span>⚖</span> Layanan Hukum</a>
-        <a href="#antrean"><span>▤</span> Daftar Antrean</a>
-        <a href="#status-antrean"><span>◷</span> Status Antrean</a>
-        <a href="#perkara"><span>▣</span> Lacak Perkara</a>
-        <a href="#jadwal"><span>▦</span> Jadwal Sidang</a>
-        <a href="#notifikasi"><span>♧</span> Notifikasi</a>
-        <a href="#riwayat"><span>▧</span> Riwayat Layanan</a>
+        <button type="button" :class="{ active: halamanAktif === 'dashboard' }" @click="pindahHalaman('dashboard')"><span>⌂</span> Dashboard</button>
+        <button type="button" :class="{ active: halamanAktif === 'layanan' }" @click="pindahHalaman('layanan')"><span>⚖</span> Layanan Hukum</button>
+        <button type="button" :class="{ active: halamanAktif === 'antrean' }" @click="pindahHalaman('antrean')"><span>▤</span> Daftar Antrean</button>
+        <button type="button" :class="{ active: halamanAktif === 'status-antrean' }" @click="pindahHalaman('status-antrean')"><span>◷</span> Status Antrean</button>
+        <button type="button" :class="{ active: halamanAktif === 'perkara' }" @click="pindahHalaman('perkara')"><span>▣</span> Lacak Perkara</button>
+        <button type="button" :class="{ active: halamanAktif === 'jadwal' }" @click="pindahHalaman('jadwal')"><span>▦</span> Jadwal Sidang</button>
+        <button type="button" :class="{ active: halamanAktif === 'notifikasi' }" @click="pindahHalaman('notifikasi')"><span>♧</span> Notifikasi</button>
+        <button type="button" :class="{ active: halamanAktif === 'riwayat' }" @click="pindahHalaman('riwayat')"><span>▧</span> Riwayat Layanan</button>
       </nav>
 
       <div class="sidebar-bottom">
@@ -33,7 +33,7 @@
       <header class="topbar">
         <div>
           <p class="breadcrumb">PANTAU-HUKUM / PENGGUNA</p>
-          <h1>Dashboard Pengguna</h1>
+          <h1>{{ judulHalaman }}</h1>
           <p class="welcome-user">
             Selamat datang, <strong>{{ namaPengguna }}</strong>!
           </p>
@@ -387,198 +387,79 @@
   </div>
 </div>
 
-      <!-- WELCOME BANNER -->
-      <section class="welcome-banner">
-        <div class="banner-content">
-          <span class="banner-label">
-            PORTAL LAYANAN HUKUM DIGITAL
-          </span>
-
-          <h2>Selamat Datang di PANTAU-HUKUM</h2>
-
-          <p>
-            Akses layanan hukum secara online dengan mudah.
-            Pantau antrean, status perkara, dan jadwal sidang
-            melalui satu aplikasi.
-          </p>
-        </div>
-
-        <div class="banner-decoration">⚖</div>
-      </section>
-
-      <!-- STATISTIK -->
-      <section class="section">
-        <div class="section-heading">
-          <h2>Ringkasan Aktivitas</h2>
-          <p>Informasi aktivitas layanan hukum Anda.</p>
-        </div>
-
-        <div class="stats">
-          <div class="stat-card">
-            <div class="stat-icon">▤</div>
-            <div>
-              <p>Total Antrean Saya</p>
-              <h3>{{ statistik.total_antrean }}</h3>
-            </div>
+      <!-- HALAMAN DASHBOARD -->
+      <template v-if="halamanAktif === 'dashboard'">
+        <section class="welcome-banner">
+          <div class="banner-content">
+            <span class="banner-label">PORTAL LAYANAN HUKUM DIGITAL</span>
+            <h2>Selamat Datang di PANTAU-HUKUM</h2>
+            <p>Akses layanan hukum secara online dengan mudah. Pantau antrean, status perkara, dan jadwal sidang melalui satu aplikasi.</p>
           </div>
+          <div class="banner-decoration">⚖</div>
+        </section>
 
-          <div class="stat-card">
-            <div class="stat-icon">⚖</div>
-            <div>
-              <p>Total Perkara Saya</p>
-              <h3>{{ statistik.total_perkara }}</h3>
-            </div>
+        <section class="section">
+          <div class="section-heading">
+            <h2>Ringkasan Aktivitas</h2>
+            <p>Informasi aktivitas layanan hukum Anda.</p>
           </div>
-        </div>
-      </section>
-
-      <!-- LAYANAN UTAMA -->
-      <section class="section" id="layanan">
-        <div class="section-heading">
-          <h2>Layanan Utama</h2>
-          <p>Pilih layanan yang ingin Anda akses.</p>
-        </div>
-
-        <div class="services">
-          <div class="service-card" id="antrean">
-            <div class="service-icon">▤</div>
-            <h3>Daftar Antrean</h3>
-            <p>
-              Daftarkan diri untuk mendapatkan nomor antrean
-              layanan hukum.
-            </p>
-            <button
-              type="button"
-              @click="bukaFormAntrean"
-            >
-              Daftar Sekarang
-            </button>
+          <div class="stats">
+            <div class="stat-card"><div class="stat-icon">▤</div><div><p>Total Antrean Saya</p><h3>{{ statistik.total_antrean }}</h3></div></div>
+            <div class="stat-card"><div class="stat-icon">⚖</div><div><p>Total Perkara Saya</p><h3>{{ statistik.total_perkara }}</h3></div></div>
           </div>
+        </section>
 
-          <div class="service-card" id="perkara">
+        <section class="section quick-links-section">
+          <div class="section-heading"><h2>Akses Cepat</h2><p>Pilih menu untuk melanjutkan aktivitas Anda.</p></div>
+          <div class="services">
+            <div class="service-card"><div class="service-icon">⚖</div><h3>Layanan Hukum</h3><p>Lihat layanan hukum yang tersedia.</p><button type="button" @click="pindahHalaman('layanan')">Lihat Layanan</button></div>
+            <div class="service-card"><div class="service-icon">▤</div><h3>Daftar Antrean</h3><p>Daftarkan diri untuk mendapatkan nomor antrean.</p><button type="button" @click="bukaFormAntrean">Daftar Sekarang</button></div>
+            <div class="service-card"><div class="service-icon">◷</div><h3>Status Antrean</h3><p>Pantau nomor dan status antrean Anda.</p><button type="button" @click="pindahHalaman('status-antrean')">Lihat Status</button></div>
+          </div>
+        </section>
+      </template>
+
+      <!-- HALAMAN LAYANAN HUKUM -->
+      <section v-else-if="halamanAktif === 'layanan'" class="section">
+        <div class="section-heading"><h2>Daftar Layanan Hukum</h2><p>Pilih layanan yang tersedia untuk melakukan pendaftaran antrean.</p></div>
+        <div v-if="daftarLayananAktif.length" class="services">
+          <article v-for="layanan in daftarLayananAktif" :key="layanan.id_layanan" class="service-card">
             <div class="service-icon">⚖</div>
-            <h3>Lacak Perkara</h3>
-            <p>
-              Periksa perkembangan dan status perkara
-              Anda secara online.
-            </p>
-            <button type="button" disabled>Lacak Perkara</button>
-          </div>
-
-          <div class="service-card" id="jadwal">
-            <div class="service-icon">▦</div>
-            <h3>Jadwal Sidang</h3>
-            <p>
-              Lihat informasi jadwal persidangan
-              dan pembaruan jadwal.
-            </p>
-            <button type="button" disabled>Lihat Jadwal</button>
-          </div>
-
-          <div class="service-card" id="notifikasi">
-            <div class="service-icon">♧</div>
-            <h3>Notifikasi</h3>
-            <p>
-              Lihat pemberitahuan dan informasi
-              terbaru dari layanan hukum.
-            </p>
-            <button type="button" disabled>Lihat Notifikasi</button>
-          </div>
+            <h3>{{ layanan.nama_layanan }}</h3>
+            <p>{{ layanan.deskripsi || 'Informasi layanan belum tersedia.' }}</p>
+            <button type="button" @click="bukaFormAntrean(layanan.id_layanan)">Daftar Layanan</button>
+          </article>
         </div>
+        <div v-else class="empty-state"><span>⚖</span><h3>Belum Ada Layanan Aktif</h3><p>Layanan hukum yang tersedia akan ditampilkan di halaman ini.</p><button type="button" @click="muatLayananAktif">Muat Ulang</button></div>
       </section>
 
-<!-- STATUS ANTREAN SAYA -->
-<section class="section" id="status-antrean">
-
-  <div class="section-heading">
-    <div class="queue-heading">
-      <div>
-        <h2>Antrean Saya</h2>
-        <p>Pantau nomor dan status antrean layanan Anda.</p>
-      </div>
-
-      <button
-        type="button"
-        class="queue-refresh"
-        @click="muatAntreanSaya"
-      >
-        ↻ Refresh
-      </button>
-    </div>
-  </div>
-
-  <div class="queue-table-card">
-
-    <div class="queue-table-wrapper">
-      <table class="queue-table">
-
-        <thead>
-          <tr>
-            <th>No.</th>
-            <th>Nomor Antrean</th>
-            <th>Nama Layanan</th>
-            <th>Tanggal</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-
-        <tbody>
-
-          <tr v-if="daftarAntreanSaya.length === 0">
-            <td colspan="5" class="queue-empty">
-              Anda belum memiliki antrean.
-            </td>
-          </tr>
-
-          <tr
-            v-for="(antrean, index) in daftarAntreanSaya"
-            :key="antrean.id_antrean"
-          >
-            <td>{{ index + 1 }}</td>
-
-            <td class="queue-number">
-              A-{{ String(antrean.nomor_antrean).padStart(3, '0') }}
-            </td>
-
-            <td>{{ antrean.nama_layanan }}</td>
-
-            <td>
-              {{ formatTanggalAntrean(antrean.tanggal_antrean) }}
-            </td>
-
-            <td>
-              <span
-                class="queue-status"
-                :class="antrean.status_antrean"
-              >
-                {{ labelStatusAntrean(antrean.status_antrean) }}
-              </span>
-            </td>
-          </tr>
-
-        </tbody>
-      </table>
-    </div>
-
-    <p class="queue-table-footer">
-      Total antrean: {{ daftarAntreanSaya.length }}
-    </p>
-
-  </div>
-</section>
-
-      <!-- RIWAYAT LAYANAN -->
-      <section class="history-section" id="riwayat">
-        <div>
-          <h2>Riwayat Layanan</h2>
-          <p>
-            Riwayat aktivitas layanan Anda akan ditampilkan
-            di bagian ini.
-          </p>
-        </div>
-
-        <span class="history-icon">▧</span>
+      <!-- HALAMAN DAFTAR ANTREAN -->
+      <section v-else-if="halamanAktif === 'antrean'" class="section">
+        <div class="section-heading"><h2>Pendaftaran Antrean</h2><p>Daftarkan diri untuk mendapatkan nomor antrean layanan hukum.</p></div>
+        <div class="action-panel"><div class="action-panel-icon">▤</div><div><h3>Ambil Nomor Antrean</h3><p>Pilih layanan hukum dan tanggal kunjungan melalui formulir pendaftaran.</p><button type="button" @click="bukaFormAntrean">Buka Formulir Pendaftaran</button></div></div>
+        <div class="queue-table-card"><p class="queue-table-footer">Jumlah antrean terdaftar: <strong>{{ daftarAntreanSaya.length }}</strong></p><button type="button" class="queue-refresh" @click="pindahHalaman('status-antrean')">Lihat Status Antrean</button></div>
       </section>
+
+      <!-- HALAMAN STATUS ANTREAN -->
+      <section v-else-if="halamanAktif === 'status-antrean'" class="section">
+        <div class="section-heading"><div class="queue-heading"><div><h2>Status Antrean Saya</h2><p>Pantau nomor dan status antrean layanan Anda.</p></div><button type="button" class="queue-refresh" @click="muatAntreanSaya">↻ Refresh</button></div></div>
+        <div class="queue-table-card"><div class="queue-table-wrapper"><table class="queue-table"><thead><tr><th>No.</th><th>Nomor Antrean</th><th>Nama Layanan</th><th>Tanggal</th><th>Status</th></tr></thead><tbody>
+          <tr v-if="daftarAntreanSaya.length === 0"><td colspan="5" class="queue-empty">Anda belum memiliki antrean.</td></tr>
+          <tr v-for="(antrean, index) in daftarAntreanSaya" :key="antrean.id_antrean"><td>{{ index + 1 }}</td><td class="queue-number">A-{{ String(antrean.nomor_antrean).padStart(3, '0') }}</td><td>{{ antrean.nama_layanan }}</td><td>{{ formatTanggalAntrean(antrean.tanggal_antrean) }}</td><td><span class="queue-status" :class="antrean.status_antrean">{{ labelStatusAntrean(antrean.status_antrean) }}</span></td></tr>
+        </tbody></table></div><p class="queue-table-footer">Total antrean: {{ daftarAntreanSaya.length }}</p></div>
+      </section>
+
+      <!-- HALAMAN LACAK PERKARA -->
+      <section v-else-if="halamanAktif === 'perkara'" class="section"><div class="section-heading"><h2>Lacak Perkara</h2><p>Pantau perkembangan perkara hukum Anda.</p></div><div class="empty-state"><span>⚖</span><h3>Informasi Perkara</h3><p>Data perkara yang terhubung dengan akun Anda akan ditampilkan di halaman ini setelah fitur pelacakan perkara dihubungkan dengan API.</p></div></section>
+
+      <!-- HALAMAN JADWAL SIDANG -->
+      <section v-else-if="halamanAktif === 'jadwal'" class="section"><div class="section-heading"><h2>Jadwal Sidang</h2><p>Lihat jadwal persidangan dan perubahan jadwal perkara Anda.</p></div><div class="empty-state"><span>▦</span><h3>Jadwal Sidang</h3><p>Jadwal sidang untuk perkara Anda akan ditampilkan di halaman ini setelah fitur jadwal terhubung dengan API.</p></div></section>
+
+      <!-- HALAMAN NOTIFIKASI -->
+      <section v-else-if="halamanAktif === 'notifikasi'" class="section"><div class="section-heading"><h2>Notifikasi</h2><p>Pemberitahuan terbaru terkait layanan dan perkara Anda.</p></div><div class="empty-state"><span>♧</span><h3>Belum Ada Notifikasi</h3><p>Notifikasi dari petugas akan ditampilkan di halaman ini.</p></div></section>
+
+      <!-- HALAMAN RIWAYAT -->
+      <section v-else-if="halamanAktif === 'riwayat'" class="section"><div class="section-heading"><h2>Riwayat Layanan</h2><p>Riwayat aktivitas layanan hukum yang pernah Anda lakukan.</p></div><div class="empty-state"><span>▧</span><h3>Riwayat Layanan</h3><p>Riwayat pendaftaran dan aktivitas layanan Anda akan ditampilkan di halaman ini.</p></div></section>
 
       <!-- FOOTER -->
       <footer class="footer">
@@ -591,10 +472,30 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
-import { apiRequest } from '../services/api'
+import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
+import { apiRequest } from '../../services/api'
 
 defineEmits(['logout'])
+
+// NAVIGASI HALAMAN PENGGUNA
+const halamanAktif = ref('dashboard')
+const judulHalaman = computed(() => ({
+  dashboard: 'Dashboard Pengguna',
+  layanan: 'Layanan Hukum',
+  antrean: 'Daftar Antrean',
+  'status-antrean': 'Status Antrean',
+  perkara: 'Lacak Perkara',
+  jadwal: 'Jadwal Sidang',
+  notifikasi: 'Notifikasi',
+  riwayat: 'Riwayat Layanan'
+}[halamanAktif.value] || 'Dashboard Pengguna'))
+
+function pindahHalaman(halaman) {
+  halamanAktif.value = halaman
+  menuProfilTerbuka.value = false
+  if (halaman === 'layanan') muatLayananAktif()
+  if (halaman === 'status-antrean' || halaman === 'antrean') muatAntreanSaya()
+}
 
 // DATA PENGGUNA
 const namaPengguna = ref('Pengguna')
@@ -895,13 +796,13 @@ async function ubahPassword() {
 }
 
 // MEMBUKA FORM PENDAFTARAN ANTREAN
-async function bukaFormAntrean() {
+async function bukaFormAntrean(idLayanan = '') {
   modalAntreanTerbuka.value = true
   pesanAntrean.value = ''
   errorAntrean.value = ''
 
   tanggalAntrean.value = tanggalHariIni()
-  idLayananDipilih.value = ''
+  idLayananDipilih.value = idLayanan || ''
 
   await muatLayananAktif()
 }
@@ -949,10 +850,6 @@ async function muatAntreanSaya() {
 
     statistik.value.total_antrean =
       daftarAntreanSaya.value.length
-    await Promise.all([
-      muatLayananAktif(),
-      muatAntreanSaya()
-    ])
   } catch (error) {
     errorAntrean.value = error.message
   }
@@ -1073,6 +970,9 @@ onMounted(async () => {
           hasilStatistik.data.total_perkara ?? 0
       }
     }
+
+    // Muat data antrean dan layanan saat dashboard pertama dibuka.
+    await Promise.all([muatAntreanSaya(), muatLayananAktif()])
 
   } catch (error) {
     pesanError.value =
@@ -2163,4 +2063,93 @@ onBeforeUnmount(() => {
   }
 }
 
+
+
+/* NAVIGASI ANTARHALAMAN */
+.navigation button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #dce3ed;
+  text-align: left;
+  font-size: 13px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.navigation button span {
+  width: 20px;
+  color: #d5b66f;
+  font-size: 17px;
+  text-align: center;
+}
+
+.navigation button:hover,
+.navigation button.active {
+  color: #e8ce8e;
+  background: rgba(201, 166, 91, 0.14);
+  border-left: 3px solid #c9a65b;
+}
+
+.empty-state,
+.action-panel {
+  padding: 32px;
+  border: 1px solid rgba(201, 166, 91, 0.55);
+  border-radius: 10px;
+  background: rgba(9, 20, 38, 0.88);
+  color: #e7edf6;
+}
+
+.empty-state { text-align: center; }
+.empty-state > span,
+.action-panel-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 15px;
+  border: 1px solid #c9a65b;
+  border-radius: 50%;
+  color: #e5c77f;
+  font-size: 27px;
+}
+
+.empty-state h3,
+.action-panel h3 { color: #e5c77f; margin: 5px 0 10px; }
+.empty-state p,
+.action-panel p { color: #cbd3df; line-height: 1.7; }
+.empty-state button,
+.action-panel button {
+  margin-top: 14px;
+  padding: 12px 18px;
+  border: 1px solid #c9a65b;
+  border-radius: 6px;
+  background: #c9a65b;
+  color: #091426;
+  font-weight: bold;
+  cursor: pointer;
+}
+.action-panel { display: flex; align-items: center; gap: 22px; margin-bottom: 20px; }
+.action-panel-icon { flex-shrink: 0; margin: 0; }
+.action-panel button { margin-top: 5px; }
+
+@media (max-width: 900px) {
+  .dashboard { flex-direction: column; }
+  .sidebar { width: 100%; min-height: auto; }
+  .navigation { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sidebar-bottom { margin-top: 15px; padding-top: 10px; }
+}
+
+@media (max-width: 600px) {
+  .main-content { padding: 20px 14px; }
+  .topbar { align-items: flex-start; flex-direction: column; }
+  .navigation { grid-template-columns: 1fr; }
+  .action-panel { align-items: flex-start; flex-direction: column; }
+}
 </style>

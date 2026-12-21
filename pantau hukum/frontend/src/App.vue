@@ -5,8 +5,8 @@ import { apiRequest } from './services/api'
 import Home from './views/Home.vue'
 import LoginView from './views/Login.vue'
 import RegisterView from './views/Register.vue'
-import AdminDashboard from './views/AdminDashboard.vue'
-import PenggunaDashboard from './views/PenggunaDashboard.vue'
+import AdminDashboard from './views/admin/AdminDashboard.vue'
+import PenggunaDashboard from './views/pengguna/PenggunaDashboard.vue'
 
 const halamanAktif = ref('home')
 const userLogin = ref(null)
