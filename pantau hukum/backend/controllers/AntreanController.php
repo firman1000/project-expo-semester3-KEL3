@@ -279,7 +279,6 @@ class AntreanController
 
         if (!is_array($input)) {
             http_response_code(400);
-
             echo json_encode([
                 'status' => 'error',
                 'pesan' => 'Data perubahan tidak valid.'
@@ -291,12 +290,10 @@ class AntreanController
             $input['id_antrean'] ?? null,
             FILTER_VALIDATE_INT
         );
-
         $status = strtolower(trim($input['status_antrean'] ?? ''));
 
         if (!$idAntrean || $idAntrean < 1) {
             http_response_code(422);
-
             echo json_encode([
                 'status' => 'error',
                 'pesan' => 'ID antrean tidak valid.'
@@ -306,7 +303,6 @@ class AntreanController
 
         if (!in_array($status, $this->daftarStatus, true)) {
             http_response_code(422);
-
             echo json_encode([
                 'status' => 'error',
                 'pesan' => 'Status antrean tidak diperbolehkan.'
@@ -315,17 +311,15 @@ class AntreanController
         }
 
         try {
-            $cek = $pdo->prepare("
+            $cek = $pdo->prepare('
                 SELECT id_antrean
                 FROM antrean
                 WHERE id_antrean = ?
-            ");
-
+            ');
             $cek->execute([$idAntrean]);
 
             if (!$cek->fetch()) {
                 http_response_code(404);
-
                 echo json_encode([
                     'status' => 'error',
                     'pesan' => 'Data antrean tidak ditemukan.'
@@ -333,12 +327,11 @@ class AntreanController
                 return;
             }
 
-            $query = $pdo->prepare("
+            $query = $pdo->prepare('
                 UPDATE antrean
                 SET status_antrean = ?
                 WHERE id_antrean = ?
-            ");
-
+            ');
             $query->execute([$status, $idAntrean]);
 
             echo json_encode([
@@ -349,11 +342,9 @@ class AntreanController
                     'status_antrean' => $status
                 ]
             ]);
-
         } catch (PDOException $error) {
             http_response_code(500);
             error_log($error->getMessage());
-
             echo json_encode([
                 'status' => 'error',
                 'pesan' => 'Gagal memperbarui status antrean.'
@@ -361,4 +352,3 @@ class AntreanController
         }
     }
 }
-9

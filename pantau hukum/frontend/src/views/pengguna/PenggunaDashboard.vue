@@ -388,46 +388,46 @@
 </div>
 
       <!-- HALAMAN DASHBOARD -->
-        <Dashboard
-          v-if="halamanAktif === 'dashboard'"
-          :statistik="statistik"
-          @pindah-halaman="pindahHalaman"
-          @buka-antrean="bukaFormAntrean"
-        />
+          <Dashboard
+            v-if="halamanAktif === 'dashboard'"
+            :statistik="statistik"
+            @pindah-halaman="pindahHalaman"
+            @buka-antrean="bukaFormAntrean"
+            />
       <!-- HALAMAN LAYANAN HUKUM -->
           <LayananHukum
             v-else-if="halamanAktif === 'layanan'"
             :layanan="daftarLayananAktif"
             @daftar-antrean="bukaFormAntrean($event.id_layanan)"
-          />
+            />
 
       <!-- HALAMAN DAFTAR ANTREAN -->
-      <section v-else-if="halamanAktif === 'antrean'" class="section">
-        <div class="section-heading"><h2>Pendaftaran Antrean</h2><p>Daftarkan diri untuk mendapatkan nomor antrean layanan hukum.</p></div>
-        <div class="action-panel"><div class="action-panel-icon">▤</div><div><h3>Ambil Nomor Antrean</h3><p>Pilih layanan hukum dan tanggal kunjungan melalui formulir pendaftaran.</p><button type="button" @click="bukaFormAntrean">Buka Formulir Pendaftaran</button></div></div>
-        <div class="queue-table-card"><p class="queue-table-footer">Jumlah antrean terdaftar: <strong>{{ daftarAntreanSaya.length }}</strong></p><button type="button" class="queue-refresh" @click="pindahHalaman('status-antrean')">Lihat Status Antrean</button></div>
-      </section>
+          <DaftarAntrean
+            v-else-if="halamanAktif === 'antrean'"
+            :jumlah-antrean="daftarAntreanSaya.length"
+            @buka-antrean="bukaFormAntrean"
+            @pindah-halaman="pindahHalaman"
+            />
 
       <!-- HALAMAN STATUS ANTREAN -->
-      <section v-else-if="halamanAktif === 'status-antrean'" class="section">
-        <div class="section-heading"><div class="queue-heading"><div><h2>Status Antrean Saya</h2><p>Pantau nomor dan status antrean layanan Anda.</p></div><button type="button" class="queue-refresh" @click="muatAntreanSaya">↻ Refresh</button></div></div>
-        <div class="queue-table-card"><div class="queue-table-wrapper"><table class="queue-table"><thead><tr><th>No.</th><th>Nomor Antrean</th><th>Nama Layanan</th><th>Tanggal</th><th>Status</th></tr></thead><tbody>
-          <tr v-if="daftarAntreanSaya.length === 0"><td colspan="5" class="queue-empty">Anda belum memiliki antrean.</td></tr>
-          <tr v-for="(antrean, index) in daftarAntreanSaya" :key="antrean.id_antrean"><td>{{ index + 1 }}</td><td class="queue-number">A-{{ String(antrean.nomor_antrean).padStart(3, '0') }}</td><td>{{ antrean.nama_layanan }}</td><td>{{ formatTanggalAntrean(antrean.tanggal_antrean) }}</td><td><span class="queue-status" :class="antrean.status_antrean">{{ labelStatusAntrean(antrean.status_antrean) }}</span></td></tr>
-        </tbody></table></div><p class="queue-table-footer">Total antrean: {{ daftarAntreanSaya.length }}</p></div>
-      </section>
+
+            <StatusAntrean
+              v-else-if="halamanAktif === 'status-antrean'"
+              :antrean="daftarAntreanSaya"
+              @refresh="muatAntreanSaya"
+              />
 
       <!-- HALAMAN LACAK PERKARA -->
-      <section v-else-if="halamanAktif === 'perkara'" class="section"><div class="section-heading"><h2>Lacak Perkara</h2><p>Pantau perkembangan perkara hukum Anda.</p></div><div class="empty-state"><span>⚖</span><h3>Informasi Perkara</h3><p>Data perkara yang terhubung dengan akun Anda akan ditampilkan di halaman ini setelah fitur pelacakan perkara dihubungkan dengan API.</p></div></section>
+              <LacakPerkara v-else-if="halamanAktif === 'perkara'" />
 
       <!-- HALAMAN JADWAL SIDANG -->
-      <section v-else-if="halamanAktif === 'jadwal'" class="section"><div class="section-heading"><h2>Jadwal Sidang</h2><p>Lihat jadwal persidangan dan perubahan jadwal perkara Anda.</p></div><div class="empty-state"><span>▦</span><h3>Jadwal Sidang</h3><p>Jadwal sidang untuk perkara Anda akan ditampilkan di halaman ini setelah fitur jadwal terhubung dengan API.</p></div></section>
+              <JadwalSidang v-else-if="halamanAktif === 'jadwal'" />
 
       <!-- HALAMAN NOTIFIKASI -->
-      <section v-else-if="halamanAktif === 'notifikasi'" class="section"><div class="section-heading"><h2>Notifikasi</h2><p>Pemberitahuan terbaru terkait layanan dan perkara Anda.</p></div><div class="empty-state"><span>♧</span><h3>Belum Ada Notifikasi</h3><p>Notifikasi dari petugas akan ditampilkan di halaman ini.</p></div></section>
+              <Notifikasi v-else-if="halamanAktif === 'notifikasi'" />
 
       <!-- HALAMAN RIWAYAT -->
-      <section v-else-if="halamanAktif === 'riwayat'" class="section"><div class="section-heading"><h2>Riwayat Layanan</h2><p>Riwayat aktivitas layanan hukum yang pernah Anda lakukan.</p></div><div class="empty-state"><span>▧</span><h3>Riwayat Layanan</h3><p>Riwayat pendaftaran dan aktivitas layanan Anda akan ditampilkan di halaman ini.</p></div></section>
+              <RiwayatLayanan v-else-if="halamanAktif === 'riwayat'" />
 
       <!-- FOOTER -->
       <footer class="footer">
@@ -444,11 +444,34 @@ import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
 import { apiRequest } from '../../services/api'
 import Dashboard from './Dashboard.vue'
 import LayananHukum from './LayananHukum.vue'
+import DaftarAntrean from './DaftarAntrean.vue'
+import StatusAntrean from './StatusAntrean.vue'
+import LacakPerkara from './LacakPerkara.vue'
+import JadwalSidang from './JadwalSidang.vue'
+import Notifikasi from './Notifikasi.vue'
+import RiwayatLayanan from './RiwayatLayanan.vue'
 
 defineEmits(['logout'])
 
 // NAVIGASI HALAMAN PENGGUNA
-const halamanAktif = ref('dashboard')
+const halamanPenggunaValid = new Set([
+  'dashboard',
+  'layanan',
+  'antrean',
+  'status-antrean',
+  'perkara',
+  'jadwal',
+  'notifikasi',
+  'riwayat'
+])
+
+function halamanPenggunaDariHash() {
+  const halaman = window.location.hash.match(/^#\/pengguna\/([^/?#]+)/)?.[1]
+
+  return halamanPenggunaValid.has(halaman) ? halaman : 'dashboard'
+}
+
+const halamanAktif = ref(halamanPenggunaDariHash())
 const judulHalaman = computed(() => ({
   dashboard: 'Dashboard Pengguna',
   layanan: 'Layanan Hukum',
@@ -461,10 +484,27 @@ const judulHalaman = computed(() => ({
 }[halamanAktif.value] || 'Dashboard Pengguna'))
 
 function pindahHalaman(halaman) {
+  if (!halamanPenggunaValid.has(halaman)) {
+    throw new Error(`Halaman pengguna tidak dikenal: ${halaman}`)
+  }
+
   halamanAktif.value = halaman
+  const hash = `#/pengguna/${halaman}`
+
+  if (window.location.hash !== hash) {
+    window.location.hash = hash
+  }
+
   menuProfilTerbuka.value = false
   if (halaman === 'layanan') muatLayananAktif()
   if (halaman === 'status-antrean' || halaman === 'antrean') muatAntreanSaya()
+}
+
+function sinkronkanHalamanDenganHash() {
+  const halaman = halamanPenggunaDariHash()
+
+  halamanAktif.value = halaman
+  menuProfilTerbuka.value = false
 }
 
 // DATA PENGGUNA
@@ -900,6 +940,13 @@ function labelStatusAntrean(status) {
 }
 // MENGAMBIL DATA PROFIL DAN STATISTIK
 onMounted(async () => {
+  window.addEventListener('hashchange', sinkronkanHalamanDenganHash)
+
+  const hashHalaman = `#/pengguna/${halamanAktif.value}`
+  if (window.location.hash.startsWith('#/pengguna/') && window.location.hash !== hashHalaman) {
+    window.location.hash = hashHalaman
+  }
+
   try {
     const hasilProfil = await apiRequest('profile.php')
 
@@ -952,6 +999,7 @@ onMounted(async () => {
 
 // MEMBERSIHKAN OBJECT URL KETIKA KOMPONEN DITUTUP
 onBeforeUnmount(() => {
+  window.removeEventListener('hashchange', sinkronkanHalamanDenganHash)
   hapusPreviewSementara()
 })
 </script>

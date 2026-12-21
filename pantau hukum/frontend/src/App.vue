@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { apiRequest } from './services/api'
 import Home from './views/Home.vue'
@@ -8,18 +8,52 @@ import RegisterView from './views/Register.vue'
 import AdminDashboard from './views/admin/AdminDashboard.vue'
 import PenggunaDashboard from './views/pengguna/PenggunaDashboard.vue'
 
-const halamanAktif = ref('home')
+function halamanDariHash() {
+  const halaman = window.location.hash.replace(/^#\/?/, '')
+
+  if (halaman === 'admin') return 'admin'
+  if (halaman.startsWith('pengguna/')) return 'pengguna'
+  if (halaman === 'login' || halaman === 'register') return halaman
+
+  return 'home'
+}
+
+const halamanAktif = ref(halamanDariHash())
 const userLogin = ref(null)
+
+function navigasiKe(halaman) {
+  halamanAktif.value = halaman
+
+  const hash = halaman === 'pengguna'
+    ? '#/pengguna/dashboard'
+    : `#/${halaman}`
+
+  if (window.location.hash !== hash) {
+    window.location.hash = hash
+  }
+}
+
+function sinkronkanHalamanDenganHash() {
+  halamanAktif.value = halamanDariHash()
+}
 
 function berhasilLogin(user) {
   userLogin.value = user
 
   if (user.role === 'admin') {
-    halamanAktif.value = 'admin'
+    navigasiKe('admin')
   } else {
-    halamanAktif.value = 'pengguna'
+    navigasiKe('pengguna')
   }
 }
+
+onMounted(() => {
+  window.addEventListener('hashchange', sinkronkanHalamanDenganHash)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('hashchange', sinkronkanHalamanDenganHash)
+})
 
 async function logout() {
   try {
@@ -28,7 +62,7 @@ async function logout() {
     })
 
     userLogin.value = null
-    halamanAktif.value = 'home'
+    navigasiKe('home')
 
   } catch (error) {
     alert(error.message)
@@ -39,20 +73,20 @@ async function logout() {
 <template>
   <Home
     v-if="halamanAktif === 'home' || halamanAktif === 'login'"
-    @go-login="halamanAktif = 'login'"
-    @go-register="halamanAktif = 'register'"
+    @go-login="navigasiKe('login')"
+    @go-register="navigasiKe('register')"
   />
 
   <LoginView
     v-if="halamanAktif === 'login'"
-    @go-home="halamanAktif = 'home'"
-    @go-register="halamanAktif = 'register'"
+    @go-home="navigasiKe('home')"
+    @go-register="navigasiKe('register')"
     @login-success="berhasilLogin"
   />
 
   <RegisterView
     v-else-if="halamanAktif === 'register'"
-    @go-login="halamanAktif = 'login'"
+    @go-login="navigasiKe('login')"
   />
 
   <AdminDashboard

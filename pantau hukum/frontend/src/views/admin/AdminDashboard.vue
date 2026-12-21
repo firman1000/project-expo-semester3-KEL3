@@ -51,15 +51,27 @@
         </a>
 
 
-        <a href="#" class="menu-disabled" @click.prevent>
+        <a
+          href="#jadwal"
+          :class="{ active: halamanAktif === 'jadwal' }"
+          @click.prevent="halamanAktif = 'jadwal'"
+        >
           <span>▦</span> Jadwal Sidang
         </a>
 
-        <a href="#" class="menu-disabled" @click.prevent>
+        <a
+          href="#notifikasi"
+          :class="{ active: halamanAktif === 'notifikasi' }"
+          @click.prevent="halamanAktif = 'notifikasi'"
+        >
           <span>♧</span> Notifikasi
         </a>
 
-        <a href="#" class="menu-disabled" @click.prevent>
+        <a
+          href="#laporan"
+          :class="{ active: halamanAktif === 'laporan' }"
+          @click.prevent="halamanAktif = 'laporan'"
+        >
           <span>▧</span> Laporan
         </a>
       </nav>
@@ -256,7 +268,10 @@
                 Pantau antrean dan aktivitas pendaftaran
                 layanan hukum.
               </p>
-              <button type="button" disabled>
+              <button
+                type="button"
+                @click="halamanAktif = 'antrean'"
+              >
                 Kelola Antrean
               </button>
             </div>
@@ -283,7 +298,10 @@
                 Atur dan perbarui informasi jadwal
                 persidangan.
               </p>
-              <button type="button" disabled>
+              <button
+                type="button"
+                @click="halamanAktif = 'jadwal'"
+              >
                 Kelola Jadwal
               </button>
             </div>
@@ -295,8 +313,25 @@
                 Informasikan pembaruan layanan dan
                 jadwal kepada pengguna.
               </p>
-              <button type="button" disabled>
+              <button
+                type="button"
+                @click="halamanAktif = 'notifikasi'"
+              >
                 Kelola Notifikasi
+              </button>
+            </div>
+
+            <div class="service-card">
+              <div class="service-icon">▧</div>
+              <h3>Laporan</h3>
+              <p>
+                Tinjau ringkasan operasional dan unduh data sesuai periode.
+              </p>
+              <button
+                type="button"
+                @click="halamanAktif = 'laporan'"
+              >
+                Lihat Laporan
               </button>
             </div>
           </div>
@@ -396,10 +431,74 @@
           Kelola dan pantau antrean pengguna.
         </p>
       </div>
+      <button
+        type="button"
+        class="back-button"
+        @click="halamanAktif = 'dashboard'"
+      >
+        ← Dashboard
+      </button>
     </header>
 
     <Antrean />
   </template>
+
+      <!-- HALAMAN JADWAL SIDANG -->
+      <template v-else-if="halamanAktif === 'jadwal'">
+        <header class="topbar">
+          <div>
+            <p class="breadcrumb">PANTAU-HUKUM / ADMIN</p>
+            <h1>Jadwal Sidang</h1>
+            <p class="welcome-user">Atur jadwal persidangan perkara.</p>
+          </div>
+          <button
+            type="button"
+            class="back-button"
+            @click="halamanAktif = 'dashboard'"
+          >
+            ← Dashboard
+          </button>
+        </header>
+        <JadwalSidang />
+      </template>
+
+      <!-- HALAMAN NOTIFIKASI -->
+      <template v-else-if="halamanAktif === 'notifikasi'">
+        <header class="topbar">
+          <div>
+            <p class="breadcrumb">PANTAU-HUKUM / ADMIN</p>
+            <h1>Notifikasi</h1>
+            <p class="welcome-user">Kelola pesan untuk pengguna.</p>
+          </div>
+          <button
+            type="button"
+            class="back-button"
+            @click="halamanAktif = 'dashboard'"
+          >
+            ← Dashboard
+          </button>
+        </header>
+        <Notifikasi />
+      </template>
+
+      <!-- HALAMAN LAPORAN -->
+      <template v-else-if="halamanAktif === 'laporan'">
+        <header class="topbar">
+          <div>
+            <p class="breadcrumb">PANTAU-HUKUM / ADMIN</p>
+            <h1>Laporan</h1>
+            <p class="welcome-user">Tinjau dan ekspor ringkasan operasional.</p>
+          </div>
+          <button
+            type="button"
+            class="back-button"
+            @click="halamanAktif = 'dashboard'"
+          >
+            ← Dashboard
+          </button>
+        </header>
+        <Laporan />
+      </template>
 
       <!-- MODAL PENGATURAN AKUN -->
       <div
@@ -629,6 +728,9 @@ import Layanan from './Layanan.vue'
 import DataPengguna from './DataPengguna.vue'
 import DataPerkara from './DataPerkara.vue'
 import Antrean from './Antrean.vue'
+import JadwalSidang from './JadwalSidang.vue'
+import Notifikasi from './Notifikasi.vue'
+import Laporan from './Laporan.vue'
 
 defineEmits(['logout'])
 
@@ -1792,11 +1894,13 @@ onBeforeUnmount(() => {
 /* LAYANAN */
 .services {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: 20px;
 }
 
 .service-card {
+  display: flex;
+  flex-direction: column;
   padding: 25px;
   border: 1px solid #a8894c;
   border-radius: 9px;
@@ -1829,6 +1933,7 @@ onBeforeUnmount(() => {
 }
 
 .service-card p {
+  flex: 1;
   min-height: 45px;
   color: #dce3ed;
   font-size: 13px;
@@ -1836,6 +1941,7 @@ onBeforeUnmount(() => {
 }
 
 .service-card button {
+  align-self: flex-start;
   padding: 11px 17px;
   margin-top: 10px;
   border: 1px solid #c9a65b;
