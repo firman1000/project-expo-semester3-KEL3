@@ -1,5 +1,5 @@
 <?php
-
+error_log("FILE CORS BERHASIL DIPANGGIL");
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 
 $allowedOrigins = [

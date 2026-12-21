@@ -388,50 +388,18 @@
 </div>
 
       <!-- HALAMAN DASHBOARD -->
-      <template v-if="halamanAktif === 'dashboard'">
-        <section class="welcome-banner">
-          <div class="banner-content">
-            <span class="banner-label">PORTAL LAYANAN HUKUM DIGITAL</span>
-            <h2>Selamat Datang di PANTAU-HUKUM</h2>
-            <p>Akses layanan hukum secara online dengan mudah. Pantau antrean, status perkara, dan jadwal sidang melalui satu aplikasi.</p>
-          </div>
-          <div class="banner-decoration">⚖</div>
-        </section>
-
-        <section class="section">
-          <div class="section-heading">
-            <h2>Ringkasan Aktivitas</h2>
-            <p>Informasi aktivitas layanan hukum Anda.</p>
-          </div>
-          <div class="stats">
-            <div class="stat-card"><div class="stat-icon">▤</div><div><p>Total Antrean Saya</p><h3>{{ statistik.total_antrean }}</h3></div></div>
-            <div class="stat-card"><div class="stat-icon">⚖</div><div><p>Total Perkara Saya</p><h3>{{ statistik.total_perkara }}</h3></div></div>
-          </div>
-        </section>
-
-        <section class="section quick-links-section">
-          <div class="section-heading"><h2>Akses Cepat</h2><p>Pilih menu untuk melanjutkan aktivitas Anda.</p></div>
-          <div class="services">
-            <div class="service-card"><div class="service-icon">⚖</div><h3>Layanan Hukum</h3><p>Lihat layanan hukum yang tersedia.</p><button type="button" @click="pindahHalaman('layanan')">Lihat Layanan</button></div>
-            <div class="service-card"><div class="service-icon">▤</div><h3>Daftar Antrean</h3><p>Daftarkan diri untuk mendapatkan nomor antrean.</p><button type="button" @click="bukaFormAntrean">Daftar Sekarang</button></div>
-            <div class="service-card"><div class="service-icon">◷</div><h3>Status Antrean</h3><p>Pantau nomor dan status antrean Anda.</p><button type="button" @click="pindahHalaman('status-antrean')">Lihat Status</button></div>
-          </div>
-        </section>
-      </template>
-
+        <Dashboard
+          v-if="halamanAktif === 'dashboard'"
+          :statistik="statistik"
+          @pindah-halaman="pindahHalaman"
+          @buka-antrean="bukaFormAntrean"
+        />
       <!-- HALAMAN LAYANAN HUKUM -->
-      <section v-else-if="halamanAktif === 'layanan'" class="section">
-        <div class="section-heading"><h2>Daftar Layanan Hukum</h2><p>Pilih layanan yang tersedia untuk melakukan pendaftaran antrean.</p></div>
-        <div v-if="daftarLayananAktif.length" class="services">
-          <article v-for="layanan in daftarLayananAktif" :key="layanan.id_layanan" class="service-card">
-            <div class="service-icon">⚖</div>
-            <h3>{{ layanan.nama_layanan }}</h3>
-            <p>{{ layanan.deskripsi || 'Informasi layanan belum tersedia.' }}</p>
-            <button type="button" @click="bukaFormAntrean(layanan.id_layanan)">Daftar Layanan</button>
-          </article>
-        </div>
-        <div v-else class="empty-state"><span>⚖</span><h3>Belum Ada Layanan Aktif</h3><p>Layanan hukum yang tersedia akan ditampilkan di halaman ini.</p><button type="button" @click="muatLayananAktif">Muat Ulang</button></div>
-      </section>
+          <LayananHukum
+            v-else-if="halamanAktif === 'layanan'"
+            :layanan="daftarLayananAktif"
+            @daftar-antrean="bukaFormAntrean($event.id_layanan)"
+          />
 
       <!-- HALAMAN DAFTAR ANTREAN -->
       <section v-else-if="halamanAktif === 'antrean'" class="section">
@@ -474,6 +442,8 @@
 <script setup>
 import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
 import { apiRequest } from '../../services/api'
+import Dashboard from './Dashboard.vue'
+import LayananHukum from './LayananHukum.vue'
 
 defineEmits(['logout'])
 

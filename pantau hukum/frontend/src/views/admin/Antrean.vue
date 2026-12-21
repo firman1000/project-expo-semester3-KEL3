@@ -179,7 +179,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { apiRequest } from '../services/api'
+import { apiRequest } from '../../services/api'
 
 // DATA ANTREAN
 const daftarAntrean = ref([])

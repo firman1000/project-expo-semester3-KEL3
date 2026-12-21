@@ -1,7 +1,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { apiRequest } from '../services/api'
+import { apiRequest } from '../../services/api'
 
 const daftarLayanan = ref([])
 const namaLayanan = ref('')

@@ -107,8 +107,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { apiRequest } from '../services/api'
-
+import { apiRequest } from '../../services/api'
 // DATA
 const daftarPengguna = ref([])
 const kataKunci = ref('')
