@@ -44,6 +44,33 @@ services:
       - "5173:80"
     depends_on:
       - backend
+  nagios:
+    image: jasonrivers/nagios:latest
+    container_name: pantau-hukum-nagios
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nagios/monitor:/opt/nagios/etc/monitor
+      - ./nagios/config/localhost.cfg:/opt/nagios/etc/objects/localhost.cfg
+    depends_on:
+      - frontend
+      - backend
+      - database
+
+
+  phpmyadmin:
+    image: phpmyadmin:5.2.2-apache
+    container_name: pantau-hukum-phpmyadmin
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: database
+      PMA_PORT: 3306
+    depends_on:
+      - database
+
 
 volumes:
   pantau_hukum_data:
