@@ -15,7 +15,6 @@ services:
       default:
         aliases:
           - database
-           name: pantauhukum_network
     volumes:
       - pantau_hukum_data:/var/lib/mysql
       - ./database/pantau_hukum_backup.sql:/docker-entrypoint-initdb.d/01_backup.sql:ro
@@ -40,7 +39,6 @@ services:
       default:
         aliases:
           - backend
-        name: pantauhukum_network
     volumes:
       - ./backend/uploads:/var/www/html/uploads
 
