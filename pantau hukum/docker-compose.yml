@@ -11,6 +11,11 @@ services:
       MARIADB_PASSWORD: ${DB_PASSWORD}
     ports:
       - "3307:3306"
+    networks:
+      default:
+        aliases:
+          - database
+           name: pantauhukum_network
     volumes:
       - pantau_hukum_data:/var/lib/mysql
       - ./database/pantau_hukum_backup.sql:/docker-entrypoint-initdb.d/01_backup.sql:ro
@@ -31,6 +36,11 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
     depends_on:
       - database
+    networks:
+      default:
+        aliases:
+          - backend
+        name: pantauhukum_network
     volumes:
       - ./backend/uploads:/var/www/html/uploads
 
@@ -44,6 +54,10 @@ services:
       - "5173:80"
     depends_on:
       - backend
+    networks:
+      default:
+        aliases:
+          - frontend
   nagios:
     image: jasonrivers/nagios:latest
     container_name: pantau-hukum-nagios
@@ -78,4 +92,4 @@ volumes:
 networks:
   default:
     driver: bridge
-    name: pantauhukum_default
+    name: pantauhukum_network
