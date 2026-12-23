@@ -74,3 +74,8 @@ services:
 
 volumes:
   pantau_hukum_data:
+
+networks:
+  default:
+    driver: bridge
+    name: pantauhukum_default
