@@ -6,12 +6,26 @@ class PerkaraController
 {
     // Daftar status perkara yang diperbolehkan
     private $daftarStatus = [
+        'Pengajuan Perkara',
         'Terdaftar',
+        'Menunggu Verifikasi',
+        'Dalam Verifikasi',
+        'Perlu Perbaikan Dokumen',
+        'Dokumen Dilengkapi',
+        'Terverifikasi',
         'Dalam Proses',
-        'Menunggu Jadwal Sidang',
+        'Menunggu Penetapan Jadwal Sidang',
+        'Jadwal Sidang Ditetapkan',
         'Panggilan Sidang',
+        'Menunggu Hari Sidang',
         'Dalam Persidangan',
-        'Selesai'
+        'Sidang Ditunda',
+        'Sidang Dilanjutkan',
+        'Menunggu Putusan',
+        'Putusan Ditetapkan',
+        'Menunggu Penyelesaian Administrasi',
+        'Selesai',
+        'Menunggu Jadwal Sidang'
     ];
 
     // Mengambil seluruh data perkara
@@ -58,7 +72,7 @@ class PerkaraController
     }
 
     // Menambahkan perkara baru
-    public function tambah($data)
+    public function tambah($data, $idAdmin)
     {
         global $pdo;
 
@@ -72,7 +86,7 @@ class PerkaraController
             $namaPerkara = trim($data['nama_perkara'] ?? '');
             $jenisPerkara = trim($data['jenis_perkara'] ?? '');
             $statusPerkara = trim(
-                $data['status_perkara'] ?? 'Terdaftar'
+                $data['status_perkara'] ?? 'Pengajuan Perkara'
             );
 
             if (!$idUser || $idUser < 1) {
@@ -122,7 +136,8 @@ class PerkaraController
                 return;
             }
 
-            // Menyimpan perkara
+            $pdo->beginTransaction();
+
             $query = $pdo->prepare(
                 "INSERT INTO perkara
                 (
@@ -143,15 +158,29 @@ class PerkaraController
                 $statusPerkara
             ]);
 
+            $idPerkara = (int) $pdo->lastInsertId();
+            $this->catatRiwayatStatus(
+                $idPerkara,
+                $idAdmin,
+                null,
+                $statusPerkara,
+                null
+            );
+            $pdo->commit();
+
             http_response_code(201);
 
             echo json_encode([
                 'status' => 'success',
                 'pesan' => 'Data perkara berhasil ditambahkan.',
-                'id_perkara' => $pdo->lastInsertId()
+                'id_perkara' => $idPerkara
             ]);
 
         } catch (PDOException $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+
             if ($e->getCode() === '23000') {
                 http_response_code(409);
 
@@ -173,7 +202,7 @@ class PerkaraController
     }
 
     // Mengubah status perkara
-    public function ubahStatus($data)
+    public function ubahStatus($data, $idAdmin)
     {
         global $pdo;
 
@@ -186,6 +215,19 @@ class PerkaraController
             $statusPerkara = trim(
                 $data['status_perkara'] ?? ''
             );
+            $keterangan = $data['keterangan'] ?? '';
+
+            if (!is_string($keterangan)) {
+                http_response_code(422);
+
+                echo json_encode([
+                    'status' => 'error',
+                    'pesan' => 'Deskripsi status tidak valid.'
+                ]);
+                return;
+            }
+
+            $keterangan = trim($keterangan);
 
             if (!$idPerkara || $idPerkara < 1) {
                 http_response_code(422);
@@ -207,16 +249,21 @@ class PerkaraController
                 return;
             }
 
-            // Memastikan perkara tersedia
+            $pdo->beginTransaction();
+
             $cekPerkara = $pdo->prepare(
-                "SELECT id_perkara
+                "SELECT status_perkara
                  FROM perkara
-                 WHERE id_perkara = ?"
+                 WHERE id_perkara = ?
+                 FOR UPDATE"
             );
 
             $cekPerkara->execute([$idPerkara]);
 
-            if (!$cekPerkara->fetch()) {
+            $perkara = $cekPerkara->fetch(PDO::FETCH_ASSOC);
+
+            if (!$perkara) {
+                $pdo->rollBack();
                 http_response_code(404);
 
                 echo json_encode([
@@ -238,6 +285,21 @@ class PerkaraController
                 $idPerkara
             ]);
 
+            if (
+                $perkara['status_perkara'] !== $statusPerkara ||
+                $keterangan !== ''
+            ) {
+                $this->catatRiwayatStatus(
+                    $idPerkara,
+                    $idAdmin,
+                    $perkara['status_perkara'],
+                    $statusPerkara,
+                    $keterangan !== '' ? $keterangan : null
+                );
+            }
+
+            $pdo->commit();
+
             http_response_code(200);
 
             echo json_encode([
@@ -250,6 +312,10 @@ class PerkaraController
             ]);
 
         } catch (PDOException $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+
             http_response_code(500);
 
             echo json_encode([
@@ -259,6 +325,37 @@ class PerkaraController
             ]);
         }
     }
+
+    private function catatRiwayatStatus(
+        $idPerkara,
+        $idAdmin,
+        $statusSebelumnya,
+        $statusBaru,
+        $keterangan
+    ) {
+        global $pdo;
+
+        $query = $pdo->prepare(
+            "INSERT INTO riwayat_status_perkara
+            (
+                id_perkara,
+                id_admin,
+                status_sebelumnya,
+                status_baru,
+                keterangan
+            )
+            VALUES (?, ?, ?, ?, ?)"
+        );
+
+        $query->execute([
+            $idPerkara,
+            $idAdmin,
+            $statusSebelumnya,
+            $statusBaru,
+            $keterangan
+        ]);
+    }
+
         // Mengambil perkara milik pengguna yang sedang login
     public function perkaraSaya($idUser)
     {
@@ -281,6 +378,56 @@ class PerkaraController
             $query->execute([$idUser]);
 
             $perkara = $query->fetchAll(PDO::FETCH_ASSOC);
+            $riwayatPerkara = [];
+            $jadwalPerkara = [];
+
+            if ($perkara) {
+                $queryRiwayat = $pdo->prepare(
+                    "SELECT
+                        r.id_riwayat,
+                        r.id_perkara,
+                        r.status_sebelumnya,
+                        r.status_baru,
+                        r.keterangan,
+                        r.waktu_perubahan
+                    FROM riwayat_status_perkara r
+                    INNER JOIN perkara p ON r.id_perkara = p.id_perkara
+                    WHERE p.id_user = ?
+                    ORDER BY r.waktu_perubahan DESC, r.id_riwayat DESC"
+                );
+
+                $queryRiwayat->execute([$idUser]);
+
+                foreach ($queryRiwayat->fetchAll(PDO::FETCH_ASSOC) as $item) {
+                    $riwayatPerkara[$item['id_perkara']][] = $item;
+                }
+
+                $queryJadwal = $pdo->prepare("
+                    SELECT
+                        j.id_jadwal,
+                        j.id_perkara,
+                        j.tanggal_sidang,
+                        j.waktu_sidang,
+                        j.lokasi,
+                        j.keterangan
+                    FROM jadwal_sidang j
+                    INNER JOIN perkara p ON p.id_perkara = j.id_perkara
+                    WHERE p.id_user = ?
+                    ORDER BY j.tanggal_sidang ASC, j.waktu_sidang ASC
+                ");
+                $queryJadwal->execute([$idUser]);
+
+                foreach ($queryJadwal->fetchAll(PDO::FETCH_ASSOC) as $item) {
+                    $jadwalPerkara[$item['id_perkara']][] = $item;
+                }
+
+                foreach ($perkara as $index => $item) {
+                    $perkara[$index]['riwayat_status'] =
+                        $riwayatPerkara[$item['id_perkara']] ?? [];
+                    $perkara[$index]['jadwal_sidang'] =
+                        $jadwalPerkara[$item['id_perkara']] ?? [];
+                }
+            }
 
             http_response_code(200);
 

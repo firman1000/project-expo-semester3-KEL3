@@ -47,7 +47,15 @@
           :class="{ active: halamanAktif === 'antrean' }"
           @click.prevent="halamanAktif = 'antrean'"
         >
-          <span>▦</span> Antrean
+          <span>▦</span> Daftar Layanan
+        </a>
+
+        <a
+          href="#daftar-sidang"
+          :class="{ active: halamanAktif === 'daftar-sidang' }"
+          @click.prevent="halamanAktif = 'daftar-sidang'"
+        >
+          <span>▧</span> Daftar Sidang
         </a>
 
 
@@ -263,7 +271,7 @@
 
             <div class="service-card">
               <div class="service-icon">▤</div>
-              <h3>Data Antrean</h3>
+              <h3>Daftar Layanan</h3>
               <p>
                 Pantau antrean dan aktivitas pendaftaran
                 layanan hukum.
@@ -272,7 +280,7 @@
                 type="button"
                 @click="halamanAktif = 'antrean'"
               >
-                Kelola Antrean
+                Kelola Daftar Layanan
               </button>
             </div>
 
@@ -288,6 +296,21 @@
                 @click="halamanAktif = 'perkara'"
               >
                 Kelola Perkara
+              </button>
+            </div>
+
+            <div class="service-card">
+              <div class="service-icon">▧</div>
+              <h3>Daftar Sidang</h3>
+              <p>
+                Tinjau permohonan jadwal sidang dari pengguna
+                dan tetapkan jadwalnya.
+              </p>
+              <button
+                type="button"
+                @click="halamanAktif = 'daftar-sidang'"
+              >
+                Kelola Permohonan
               </button>
             </div>
 
@@ -371,7 +394,7 @@
           </button>
         </header>
 
-        <Layanan />
+        <DataLayanan />
       </template>
 
             <!-- HALAMAN DATA PENGGUNA -->
@@ -421,14 +444,14 @@
       <DataPerkara />
     </template>
 
-      <!--HALAMAN ANTRIAN-->
+      <!-- HALAMAN DAFTAR LAYANAN -->
       <template v-else-if="halamanAktif === 'antrean'">
     <header class="topbar">
       <div>
         <p class="breadcrumb">PANTAU-HUKUM / ADMIN</p>
-        <h1>Data Antrean</h1>
+        <h1>Daftar Layanan</h1>
         <p class="welcome-user">
-          Kelola dan pantau antrean pengguna.
+          Kelola pendaftaran layanan dan status antrean pengguna.
         </p>
       </div>
       <button
@@ -440,8 +463,27 @@
       </button>
     </header>
 
-    <Antrean />
+    <DaftarLayanan />
   </template>
+
+      <!-- HALAMAN DAFTAR SIDANG -->
+      <template v-else-if="halamanAktif === 'daftar-sidang'">
+        <header class="topbar">
+          <div>
+            <p class="breadcrumb">PANTAU-HUKUM / ADMIN</p>
+            <h1>Daftar Sidang</h1>
+            <p class="welcome-user">Tinjau permohonan dan tetapkan jadwal sidang.</p>
+          </div>
+          <button
+            type="button"
+            class="back-button"
+            @click="halamanAktif = 'dashboard'"
+          >
+            ← Dashboard
+          </button>
+        </header>
+        <DaftarSidang />
+      </template>
 
       <!-- HALAMAN JADWAL SIDANG -->
       <template v-else-if="halamanAktif === 'jadwal'">
@@ -724,10 +766,11 @@ import {
 
 import { apiRequest } from '../../services/api'
 
-import Layanan from './Layanan.vue'
+import DataLayanan from './DataLayanan.vue'
 import DataPengguna from './DataPengguna.vue'
 import DataPerkara from './DataPerkara.vue'
-import Antrean from './Antrean.vue'
+import DaftarLayanan from './DaftarLayanan.vue'
+import DaftarSidang from './DaftarSidang.vue'
 import JadwalSidang from './JadwalSidang.vue'
 import Notifikasi from './Notifikasi.vue'
 import Laporan from './Laporan.vue'

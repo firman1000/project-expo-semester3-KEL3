@@ -6,8 +6,8 @@
     <div class="antrean-heading">
       <div>
         <p class="breadcrumb">PANTAU-HUKUM / ADMIN</p>
-        <h2>Data Antrean</h2>
-        <p>Kelola dan pantau antrean pengguna layanan hukum.</p>
+        <h2>Daftar Layanan</h2>
+        <p>Kelola pendaftaran layanan dan status antrean pengguna.</p>
       </div>
 
       <button
@@ -65,7 +65,7 @@
 
       <div class="table-heading">
         <div>
-          <h3>Daftar Antrean Pengguna</h3>
+          <h3>Pendaftaran Layanan Pengguna</h3>
           <p>Informasi antrean yang terdaftar dalam sistem.</p>
         </div>
 

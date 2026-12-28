@@ -12,9 +12,9 @@
       <nav class="navigation">
         <button type="button" :class="{ active: halamanAktif === 'dashboard' }" @click="pindahHalaman('dashboard')"><span>⌂</span> Dashboard</button>
         <button type="button" :class="{ active: halamanAktif === 'layanan' }" @click="pindahHalaman('layanan')"><span>⚖</span> Layanan Hukum</button>
-        <button type="button" :class="{ active: halamanAktif === 'antrean' }" @click="pindahHalaman('antrean')"><span>▤</span> Daftar Antrean</button>
-        <button type="button" :class="{ active: halamanAktif === 'status-antrean' }" @click="pindahHalaman('status-antrean')"><span>◷</span> Status Antrean</button>
+        <button type="button" :class="{ active: halamanAktif === 'antrean' }" @click="pindahHalaman('antrean')"><span>▤</span> Daftar Layanan</button>
         <button type="button" :class="{ active: halamanAktif === 'perkara' }" @click="pindahHalaman('perkara')"><span>▣</span> Lacak Perkara</button>
+        <button type="button" :class="{ active: halamanAktif === 'daftar-sidang' }" @click="pindahHalaman('daftar-sidang')"><span>▧</span> Daftar Sidang</button>
         <button type="button" :class="{ active: halamanAktif === 'jadwal' }" @click="pindahHalaman('jadwal')"><span>▦</span> Jadwal Sidang</button>
         <button type="button" :class="{ active: halamanAktif === 'notifikasi' }" @click="pindahHalaman('notifikasi')"><span>♧</span> Notifikasi</button>
         <button type="button" :class="{ active: halamanAktif === 'riwayat' }" @click="pindahHalaman('riwayat')"><span>▧</span> Riwayat Layanan</button>
@@ -295,7 +295,7 @@
 
     <span class="queue-label">PANTAU-HUKUM</span>
 
-    <h2>Formulir Pendaftaran Antrean</h2>
+    <h2>Formulir Daftar Layanan</h2>
 
     <p class="queue-description">
       Silakan pilih layanan dan tanggal kunjungan Anda.
@@ -378,7 +378,7 @@
           {{
             sedangDaftarAntrean
               ? 'Memproses...'
-              : 'Daftar Antrean'
+              : 'Daftar Layanan'
           }}
         </button>
       </div>
@@ -401,24 +401,21 @@
             @daftar-antrean="bukaFormAntrean($event.id_layanan)"
             />
 
-      <!-- HALAMAN DAFTAR ANTREAN -->
-          <DaftarAntrean
+      <!-- HALAMAN DAFTAR LAYANAN -->
+          <DaftarLayanan
             v-else-if="halamanAktif === 'antrean'"
-            :jumlah-antrean="daftarAntreanSaya.length"
+            :antrean="daftarAntreanSaya"
+            :sedang-memuat="sedangMemuatAntrean"
+            :pesan-error="errorAntrean"
             @buka-antrean="bukaFormAntrean"
-            @pindah-halaman="pindahHalaman"
+            @refresh="muatAntreanSaya"
             />
-
-      <!-- HALAMAN STATUS ANTREAN -->
-
-            <StatusAntrean
-              v-else-if="halamanAktif === 'status-antrean'"
-              :antrean="daftarAntreanSaya"
-              @refresh="muatAntreanSaya"
-              />
 
       <!-- HALAMAN LACAK PERKARA -->
               <LacakPerkara v-else-if="halamanAktif === 'perkara'" />
+
+      <!-- HALAMAN DAFTAR SIDANG -->
+              <DaftarSidang v-else-if="halamanAktif === 'daftar-sidang'" />
 
       <!-- HALAMAN JADWAL SIDANG -->
               <JadwalSidang v-else-if="halamanAktif === 'jadwal'" />
@@ -444,9 +441,9 @@ import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
 import { apiRequest } from '../../services/api'
 import Dashboard from './Dashboard.vue'
 import LayananHukum from './LayananHukum.vue'
-import DaftarAntrean from './DaftarAntrean.vue'
-import StatusAntrean from './StatusAntrean.vue'
+import DaftarLayanan from './DaftarLayanan.vue'
 import LacakPerkara from './LacakPerkara.vue'
+import DaftarSidang from './DaftarSidang.vue'
 import JadwalSidang from './JadwalSidang.vue'
 import Notifikasi from './Notifikasi.vue'
 import RiwayatLayanan from './RiwayatLayanan.vue'
@@ -458,8 +455,8 @@ const halamanPenggunaValid = new Set([
   'dashboard',
   'layanan',
   'antrean',
-  'status-antrean',
   'perkara',
+  'daftar-sidang',
   'jadwal',
   'notifikasi',
   'riwayat'
@@ -468,6 +465,7 @@ const halamanPenggunaValid = new Set([
 function halamanPenggunaDariHash() {
   const halaman = window.location.hash.match(/^#\/pengguna\/([^/?#]+)/)?.[1]
 
+  if (halaman === 'status-antrean') return 'antrean'
   return halamanPenggunaValid.has(halaman) ? halaman : 'dashboard'
 }
 
@@ -475,9 +473,9 @@ const halamanAktif = ref(halamanPenggunaDariHash())
 const judulHalaman = computed(() => ({
   dashboard: 'Dashboard Pengguna',
   layanan: 'Layanan Hukum',
-  antrean: 'Daftar Antrean',
-  'status-antrean': 'Status Antrean',
+  antrean: 'Daftar Layanan',
   perkara: 'Lacak Perkara',
+  'daftar-sidang': 'Daftar Sidang',
   jadwal: 'Jadwal Sidang',
   notifikasi: 'Notifikasi',
   riwayat: 'Riwayat Layanan'
@@ -497,7 +495,7 @@ function pindahHalaman(halaman) {
 
   menuProfilTerbuka.value = false
   if (halaman === 'layanan') muatLayananAktif()
-  if (halaman === 'status-antrean' || halaman === 'antrean') muatAntreanSaya()
+  if (halaman === 'antrean') muatAntreanSaya()
 }
 
 function sinkronkanHalamanDenganHash() {
@@ -537,6 +535,7 @@ const statistik = ref({
 const modalAntreanTerbuka = ref(false)
 const daftarLayananAktif = ref([])
 const daftarAntreanSaya = ref([])
+const sedangMemuatAntrean = ref(false)
 
 const idLayananDipilih = ref('')
 const tanggalAntrean = ref('')
@@ -847,6 +846,11 @@ async function muatLayananAktif() {
 
 // MENGAMBIL ANTREAN MILIK PENGGUNA
 async function muatAntreanSaya() {
+  if (sedangMemuatAntrean.value) return
+
+  sedangMemuatAntrean.value = true
+  errorAntrean.value = ''
+
   try {
     const hasil = await apiRequest('antrean.php')
 
@@ -862,6 +866,8 @@ async function muatAntreanSaya() {
       daftarAntreanSaya.value.length
   } catch (error) {
     errorAntrean.value = error.message
+  } finally {
+    sedangMemuatAntrean.value = false
   }
 }
 
@@ -916,28 +922,6 @@ async function daftarAntrean() {
   }
 }
 
-// FORMAT TANGGAL ANTREAN
-function formatTanggalAntrean(tanggal) {
-  if (!tanggal) return '-'
-
-  const bagian = String(tanggal).substring(0, 10).split('-')
-
-  if (bagian.length !== 3) return tanggal
-
-  return `${bagian[2]}-${bagian[1]}-${bagian[0]}`
-}
-
-// LABEL STATUS ANTREAN
-function labelStatusAntrean(status) {
-  const label = {
-    menunggu: 'Menunggu',
-    dipanggil: 'Dipanggil',
-    selesai: 'Selesai',
-    batal: 'Dibatalkan'
-  }
-
-  return label[status] || status
-}
 // MENGAMBIL DATA PROFIL DAN STATISTIK
 onMounted(async () => {
   window.addEventListener('hashchange', sinkronkanHalamanDenganHash)

@@ -4,7 +4,7 @@
       <div>
         <span class="eyebrow">LAYANAN PENGGUNA</span>
         <h2>Jadwal Sidang</h2>
-        <p>Lihat jadwal persidangan dan perubahan jadwal perkara Anda.</p>
+        <p>Jadwal sidang yang telah ditetapkan admin untuk perkara Anda.</p>
       </div>
       <button
         type="button"
@@ -28,7 +28,10 @@
       <span class="card-icon" aria-hidden="true">▦</span>
       <div>
         <h3>Belum Ada Jadwal Sidang</h3>
-        <p>Jadwal sidang untuk perkara Anda akan ditampilkan di halaman ini.</p>
+        <p>
+          Setelah admin menetapkan tanggal, waktu, dan lokasi sidang, rinciannya
+          akan ditampilkan di halaman ini.
+        </p>
       </div>
     </div>
 

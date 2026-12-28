@@ -23,15 +23,18 @@ if ($method === 'GET') {
             'pesan' => 'Anda tidak memiliki akses.'
         ]);
     }
-} elseif ($method === 'POST' && $user['role'] === 'admin') {
-    $data = json_decode(file_get_contents('php://input'), true) ?? [];
-    $controller->tambah($data);
 } elseif ($method === 'PUT' && $user['role'] === 'admin') {
     $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
     $data = json_decode(file_get_contents('php://input'), true) ?? [];
     $controller->ubah($id, $data);
 } elseif ($method === 'DELETE' && $user['role'] === 'admin') {
     $controller->hapus(filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT));
+} elseif ($method === 'POST' && $user['role'] === 'admin') {
+    http_response_code(405);
+    echo json_encode([
+        'status' => 'error',
+        'pesan' => 'Jadwal baru hanya dapat ditetapkan melalui menu Daftar Sidang.'
+    ]);
 } elseif (in_array($method, ['POST', 'PUT', 'DELETE'], true)) {
     http_response_code(403);
     echo json_encode([

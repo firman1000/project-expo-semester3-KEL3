@@ -35,26 +35,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 // POST: Hanya Admin yang dapat menambahkan perkara
 } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    $middleware->checkRole('admin');
+    $admin = $middleware->checkRole('admin');
 
     $data = json_decode(
         file_get_contents('php://input'),
         true
     ) ?? [];
 
-    $controller->tambah($data);
+    $controller->tambah($data, $admin['id_user']);
 
 // PUT: Hanya Admin yang dapat mengubah status perkara
 } elseif ($_SERVER['REQUEST_METHOD'] === 'PUT') {
 
-    $middleware->checkRole('admin');
+    $admin = $middleware->checkRole('admin');
 
     $data = json_decode(
         file_get_contents('php://input'),
         true
     ) ?? [];
 
-    $controller->ubahStatus($data);
+    $controller->ubahStatus($data, $admin['id_user']);
 
 } else {
 

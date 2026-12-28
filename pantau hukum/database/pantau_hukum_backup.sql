@@ -63,6 +63,23 @@ CREATE TABLE `jadwal_sidang` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `permohonan_sidang`
+--
+
+CREATE TABLE `permohonan_sidang` (
+  `id_permohonan` int(11) NOT NULL,
+  `id_perkara` int(11) NOT NULL,
+  `id_user` int(11) NOT NULL,
+  `id_jadwal` int(11) DEFAULT NULL,
+  `keterangan` text DEFAULT NULL,
+  `status` enum('menunggu_jadwal','terkonfirmasi') NOT NULL DEFAULT 'menunggu_jadwal',
+  `created_at` timestamp NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `layanan`
 --
 
@@ -112,7 +129,7 @@ CREATE TABLE `perkara` (
   `nomor_perkara` varchar(100) NOT NULL,
   `nama_perkara` varchar(150) NOT NULL,
   `jenis_perkara` varchar(100) DEFAULT NULL,
-  `status_perkara` varchar(100) NOT NULL DEFAULT 'Terdaftar',
+  `status_perkara` varchar(100) NOT NULL DEFAULT 'Pengajuan Perkara',
   `created_at` timestamp NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -187,6 +204,15 @@ ALTER TABLE `jadwal_sidang`
   ADD KEY `id_perkara` (`id_perkara`);
 
 --
+-- Indexes for table `permohonan_sidang`
+--
+ALTER TABLE `permohonan_sidang`
+  ADD PRIMARY KEY (`id_permohonan`),
+  ADD KEY `id_perkara` (`id_perkara`),
+  ADD KEY `id_user` (`id_user`),
+  ADD KEY `id_jadwal` (`id_jadwal`);
+
+--
 -- Indexes for table `layanan`
 --
 ALTER TABLE `layanan`
@@ -239,6 +265,12 @@ ALTER TABLE `jadwal_sidang`
   MODIFY `id_jadwal` int(11) NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `permohonan_sidang`
+--
+ALTER TABLE `permohonan_sidang`
+  MODIFY `id_permohonan` int(11) NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `layanan`
 --
 ALTER TABLE `layanan`
@@ -284,6 +316,14 @@ ALTER TABLE `antrean`
 --
 ALTER TABLE `jadwal_sidang`
   ADD CONSTRAINT `jadwal_sidang_ibfk_1` FOREIGN KEY (`id_perkara`) REFERENCES `perkara` (`id_perkara`);
+
+--
+-- Constraints for table `permohonan_sidang`
+--
+ALTER TABLE `permohonan_sidang`
+  ADD CONSTRAINT `permohonan_sidang_ibfk_1` FOREIGN KEY (`id_perkara`) REFERENCES `perkara` (`id_perkara`),
+  ADD CONSTRAINT `permohonan_sidang_ibfk_2` FOREIGN KEY (`id_user`) REFERENCES `users` (`id_user`),
+  ADD CONSTRAINT `permohonan_sidang_ibfk_3` FOREIGN KEY (`id_jadwal`) REFERENCES `jadwal_sidang` (`id_jadwal`);
 
 --
 -- Constraints for table `notifikasi`

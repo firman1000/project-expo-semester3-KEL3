@@ -83,12 +83,13 @@
           <div class="form-group">
             <label>Status Perkara</label>
             <select v-model="form.status_perkara" required>
-              <option value="Terdaftar">Terdaftar</option>
-              <option value="Dalam Proses">Dalam Proses</option>
-              <option value="Menunggu Jadwal Sidang">Menunggu Jadwal Sidang</option>
-              <option value="Panggilan Sidang">Panggilan Sidang</option>
-              <option value="Dalam Persidangan">Dalam Persidangan</option>
-              <option value="Selesai">Selesai</option>
+              <option
+                v-for="status in daftarStatusPerkara"
+                :key="status"
+                :value="status"
+              >
+                {{ status }}
+              </option>
             </select>
           </div>
 
@@ -118,19 +119,53 @@
       </div>
 
       <form @submit.prevent="simpanEditStatus">
-        <div class="form-group">
-          <label>Status Perkara</label>
+        <div class="form-grid status-edit-grid">
+          <div class="form-group">
+            <label>Kelompok Tahap</label>
+            <select
+              v-model="kelompokDipilih"
+              required
+              @change="saatKelompokDipilih"
+            >
+              <option value="" disabled>Pilih kelompok tahap</option>
+              <option
+                v-for="kelompok in kelompokStatusPerkara"
+                :key="kelompok.nama"
+                :value="kelompok.nama"
+              >
+                {{ kelompok.nama }}
+              </option>
+            </select>
+          </div>
 
-          <select v-model="statusBaru" required>
-            <option value="Terdaftar">Terdaftar</option>
-            <option value="Dalam Proses">Dalam Proses</option>
-            <option value="Menunggu Jadwal Sidang">Menunggu Jadwal Sidang</option>
-            <option value="Panggilan Sidang">Panggilan Sidang</option>
-            <option value="Dalam Persidangan">Dalam Persidangan</option>
-            <option value="Selesai">Selesai</option>
-          </select>
+          <div class="form-group">
+            <label>Status Perkara</label>
+            <select v-model="statusBaru" :disabled="!kelompokDipilih" required>
+              <option value="" disabled>Pilih status</option>
+              <option
+                v-for="status in statusDalamKelompok"
+                :key="status"
+                :value="status"
+              >
+                {{ status }}
+              </option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Deskripsi untuk Pengguna</label>
+            <textarea
+              v-model.trim="deskripsiStatus"
+              rows="3"
+              maxlength="2000"
+              placeholder="Jelaskan perkembangan atau informasi penting (opsional)"
+            ></textarea>
+          </div>
         </div>
 
+        <p class="timestamp-note">
+          Tanggal dan waktu perubahan akan dicatat otomatis saat disimpan.
+        </p>
         <p v-if="pesanEdit" class="form-error">{{ pesanEdit }}</p>
 
         <div class="form-actions">
@@ -248,6 +283,50 @@ import { apiRequest } from '../../services/api'
 // DATA
 const daftarPerkara = ref([])
 const daftarPengguna = ref([])
+const kelompokStatusPerkara = [
+  {
+    nama: 'Tahap 1 – Pendaftaran',
+    status: ['Pengajuan Perkara', 'Terdaftar']
+  },
+  {
+    nama: 'Tahap 2 – Verifikasi Dokumen',
+    status: [
+      'Menunggu Verifikasi',
+      'Dalam Verifikasi',
+      'Perlu Perbaikan Dokumen',
+      'Dokumen Dilengkapi',
+      'Terverifikasi'
+    ]
+  },
+  {
+    nama: 'Tahap 3 – Pemrosesan Perkara',
+    status: ['Dalam Proses', 'Menunggu Penetapan Jadwal Sidang']
+  },
+  {
+    nama: 'Tahap 4 – Penjadwalan dan Pemanggilan',
+    status: [
+      'Jadwal Sidang Ditetapkan',
+      'Panggilan Sidang',
+      'Menunggu Hari Sidang'
+    ]
+  },
+  {
+    nama: 'Tahap 5 – Persidangan',
+    status: ['Dalam Persidangan', 'Sidang Ditunda', 'Sidang Dilanjutkan']
+  },
+  {
+    nama: 'Tahap 6 – Penyelesaian',
+    status: [
+      'Menunggu Putusan',
+      'Putusan Ditetapkan',
+      'Menunggu Penyelesaian Administrasi',
+      'Selesai'
+    ]
+  }
+]
+const daftarStatusPerkara = kelompokStatusPerkara.flatMap(
+  kelompok => kelompok.status
+)
 
 // LOADING
 const sedangMemuat = ref(false)
@@ -262,7 +341,14 @@ const pesanForm = ref('')
 const formEditTerbuka = ref(false)
 const perkaraDipilih = ref(null)
 const statusBaru = ref('')
+const kelompokDipilih = ref('')
+const deskripsiStatus = ref('')
 const pesanEdit = ref('')
+const statusDalamKelompok = computed(() =>
+  kelompokStatusPerkara.find(
+    kelompok => kelompok.nama === kelompokDipilih.value
+  )?.status ?? []
+)
 
 // PESAN
 const pesanError = ref('')
@@ -275,7 +361,7 @@ function formAwal() {
     nomor_perkara: '',
     nama_perkara: '',
     jenis_perkara: '',
-    status_perkara: 'Terdaftar'
+    status_perkara: 'Pengajuan Perkara'
   }
 }
 
@@ -403,9 +489,25 @@ function bukaEditStatus(perkara) {
   pesanSukses.value = ''
   formTambahTerbuka.value = false
   perkaraDipilih.value = perkara
-  statusBaru.value = perkara.status_perkara
+  statusBaru.value = statusNormal(perkara.status_perkara)
+  kelompokDipilih.value = kelompokStatusPerkara.find(
+    kelompok => kelompok.status.includes(statusBaru.value)
+  )?.nama || ''
+  deskripsiStatus.value = ''
   pesanEdit.value = ''
   formEditTerbuka.value = true
+}
+
+function statusNormal(status) {
+  return status === 'Menunggu Jadwal Sidang'
+    ? 'Menunggu Penetapan Jadwal Sidang'
+    : status
+}
+
+function saatKelompokDipilih() {
+  if (!statusDalamKelompok.value.includes(statusBaru.value)) {
+    statusBaru.value = statusDalamKelompok.value[0] || ''
+  }
 }
 
 // TUTUP EDIT STATUS
@@ -415,6 +517,8 @@ function tutupEditStatus() {
   formEditTerbuka.value = false
   perkaraDipilih.value = null
   statusBaru.value = ''
+  kelompokDipilih.value = ''
+  deskripsiStatus.value = ''
   pesanEdit.value = ''
 }
 
@@ -429,6 +533,11 @@ async function simpanEditStatus() {
     return
   }
 
+  if (!statusDalamKelompok.value.includes(statusBaru.value)) {
+    pesanEdit.value = 'Pilih kelompok dan status perkara yang sesuai.'
+    return
+  }
+
   sedangMengedit.value = true
 
   try {
@@ -436,7 +545,8 @@ async function simpanEditStatus() {
       method: 'PUT',
       body: JSON.stringify({
         id_perkara: Number(perkaraDipilih.value.id_perkara),
-        status_perkara: statusBaru.value
+        status_perkara: statusBaru.value,
+        keterangan: deskripsiStatus.value
       })
     })
 
@@ -446,6 +556,9 @@ async function simpanEditStatus() {
 
     formEditTerbuka.value = false
     perkaraDipilih.value = null
+    statusBaru.value = ''
+    kelompokDipilih.value = ''
+    deskripsiStatus.value = ''
     pesanSukses.value = 'Status perkara berhasil diperbarui.'
 
     await muatPerkara()
@@ -570,6 +683,11 @@ onMounted(() => {
   gap: 18px;
 }
 
+.status-edit-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+}
+
 .form-group {
   display: flex;
   flex-direction: column;
@@ -583,7 +701,8 @@ onMounted(() => {
 }
 
 .form-group input,
-.form-group select {
+.form-group select,
+.form-group textarea {
   width: 100%;
   box-sizing: border-box;
   background: #101d30;
@@ -595,7 +714,8 @@ onMounted(() => {
 }
 
 .form-group input:focus,
-.form-group select:focus {
+.form-group select:focus,
+.form-group textarea:focus {
   border-color: #e5c36b;
 }
 
@@ -606,6 +726,22 @@ onMounted(() => {
 .form-group select option {
   background: #17263c;
   color: white;
+}
+
+.form-group textarea {
+  min-height: 92px;
+  resize: vertical;
+  font: inherit;
+}
+
+.form-group textarea::placeholder {
+  color: #8995a7;
+}
+
+.timestamp-note {
+  margin-top: 14px;
+  color: #b9c1cf;
+  font-size: 12px;
 }
 
 .form-actions {

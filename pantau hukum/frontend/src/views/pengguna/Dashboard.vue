@@ -59,19 +59,19 @@
 
         <div class="service-card">
           <div class="service-icon">▤</div>
-          <h3>Daftar Antrean</h3>
-          <p>Daftarkan diri untuk mendapatkan nomor antrean.</p>
+          <h3>Daftar Layanan</h3>
+          <p>Daftarkan dan pantau kunjungan layanan hukum Anda.</p>
           <button type="button" @click="$emit('buka-antrean')">
             Daftar Sekarang
           </button>
         </div>
 
         <div class="service-card">
-          <div class="service-icon">◷</div>
-          <h3>Status Antrean</h3>
-          <p>Pantau nomor dan status antrean Anda.</p>
-          <button type="button" @click="$emit('pindah-halaman', 'status-antrean')">
-            Lihat Status
+          <div class="service-icon">▧</div>
+          <h3>Daftar Sidang</h3>
+          <p>Ajukan permohonan jadwal sidang perkara Anda.</p>
+          <button type="button" @click="$emit('pindah-halaman', 'daftar-sidang')">
+            Ajukan Jadwal
           </button>
         </div>
       </div>

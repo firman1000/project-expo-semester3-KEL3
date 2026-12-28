@@ -47,7 +47,7 @@ CREATE TABLE perkara (
     nomor_perkara VARCHAR(100) NOT NULL UNIQUE,
     nama_perkara VARCHAR(150) NOT NULL,
     jenis_perkara VARCHAR(100),
-    status_perkara VARCHAR(100) NOT NULL DEFAULT 'Terdaftar',
+    status_perkara VARCHAR(100) NOT NULL DEFAULT 'Pengajuan Perkara',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (id_user) REFERENCES users(id_user)
 ) ENGINE=InnoDB;
@@ -77,7 +77,22 @@ CREATE TABLE jadwal_sidang (
     FOREIGN KEY (id_perkara) REFERENCES perkara(id_perkara)
 ) ENGINE=InnoDB;
 
--- 7. Notifikasi
+-- 7. Permohonan jadwal sidang dari pengguna
+CREATE TABLE permohonan_sidang (
+    id_permohonan INT AUTO_INCREMENT PRIMARY KEY,
+    id_perkara INT NOT NULL,
+    id_user INT NOT NULL,
+    id_jadwal INT NULL,
+    keterangan TEXT,
+    status ENUM('menunggu_jadwal', 'terkonfirmasi') NOT NULL DEFAULT 'menunggu_jadwal',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_perkara) REFERENCES perkara(id_perkara),
+    FOREIGN KEY (id_user) REFERENCES users(id_user),
+    FOREIGN KEY (id_jadwal) REFERENCES jadwal_sidang(id_jadwal)
+) ENGINE=InnoDB;
+
+-- 8. Notifikasi
 CREATE TABLE notifikasi (
     id_notifikasi INT AUTO_INCREMENT PRIMARY KEY,
     id_user INT NOT NULL,

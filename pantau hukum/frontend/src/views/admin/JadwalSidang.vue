@@ -4,7 +4,7 @@
       <div>
         <span class="eyebrow">PENGELOLAAN PERSIDANGAN</span>
         <h2>Jadwal Sidang</h2>
-        <p>Atur jadwal sidang dan hubungkan dengan perkara terdaftar.</p>
+        <p>Tinjau jadwal dari menu Daftar Sidang dan koreksi jika diperlukan.</p>
       </div>
 
       <div class="heading-actions">
@@ -15,14 +15,6 @@
           @click="muatData"
         >
           {{ sedangMemuat ? 'Memuat...' : '↻ Perbarui' }}
-        </button>
-        <button
-          type="button"
-          class="primary-button"
-          :disabled="daftarPerkara.length === 0"
-          @click="bukaForm"
-        >
-          + Tambah Jadwal
         </button>
       </div>
     </div>
@@ -52,8 +44,8 @@
     <section v-if="formTerbuka" class="form-card">
       <div class="form-heading">
         <div>
-          <span class="eyebrow">{{ idEdit === null ? 'JADWAL BARU' : 'UBAH JADWAL' }}</span>
-          <h3>{{ idEdit === null ? 'Tambah Jadwal Sidang' : 'Edit Jadwal Sidang' }}</h3>
+          <span class="eyebrow">UBAH JADWAL</span>
+          <h3>Edit Jadwal Sidang</h3>
         </div>
         <button
           type="button"
@@ -181,7 +173,7 @@
               <td colspan="7" class="empty-cell">
                 {{ kataKunci || filterTanggal !== 'semua'
                   ? 'Tidak ada jadwal yang cocok dengan filter.'
-                  : 'Belum ada jadwal sidang. Tambahkan jadwal untuk memulai.' }}
+                  : 'Belum ada jadwal sidang yang ditetapkan.' }}
               </td>
             </tr>
             <tr v-for="item in jadwalTerfilter" :key="item.id_jadwal">
@@ -321,14 +313,6 @@ async function muatData() {
   }
 }
 
-function bukaForm() {
-  pesanForm.value = ''
-  pesanSukses.value = ''
-  idEdit.value = null
-  Object.assign(form, formAwal())
-  formTerbuka.value = true
-}
-
 function tutupForm() {
   if (sedangMenyimpan.value) return
   formTerbuka.value = false
@@ -353,7 +337,7 @@ function editJadwal(item) {
 }
 
 async function simpanJadwal() {
-  if (sedangMenyimpan.value) return
+  if (sedangMenyimpan.value || !idEdit.value) return
 
   pesanForm.value = ''
   pesanError.value = ''
@@ -368,15 +352,10 @@ async function simpanJadwal() {
       lokasi: form.lokasi,
       keterangan: form.keterangan
     }
-    const hasil = idEdit.value === null
-      ? await apiRequest('jadwal-sidang.php', {
-          method: 'POST',
-          body: JSON.stringify(data)
-        })
-      : await apiRequest(`jadwal-sidang.php?id=${idEdit.value}`, {
-          method: 'PUT',
-          body: JSON.stringify(data)
-        })
+    const hasil = await apiRequest(`jadwal-sidang.php?id=${idEdit.value}`, {
+      method: 'PUT',
+      body: JSON.stringify(data)
+    })
 
     if (hasil.status !== 'success') {
       throw new Error(hasil.pesan || 'Jadwal sidang gagal disimpan.')
