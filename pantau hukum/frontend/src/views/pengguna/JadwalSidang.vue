@@ -51,15 +51,28 @@
             <div>
               <span class="eyebrow">NOMOR PERKARA {{ jadwal.nomor_perkara }}</span>
               <h3>{{ jadwal.nama_perkara }}</h3>
+              <strong v-if="jadwal.nomor_sidang" class="hearing-number">
+                Sidang Ke-{{ jadwal.nomor_sidang }}
+              </strong>
             </div>
-            <span class="time-badge">◷ {{ String(jadwal.waktu_sidang).slice(0, 5) }}</span>
+            <span class="time-badge">◷ {{ String(jadwal.waktu_sidang).slice(0, 5) }} {{ jadwal.zona_waktu || 'WIB' }}</span>
           </div>
+
+          <span
+            v-if="String(jadwal.status_perkara || '').trim() === 'Selesai'"
+            class="completed-hearing-badge"
+          >
+            ✓ Sidang telah selesai
+          </span>
 
           <p class="location">
             <span aria-hidden="true">⌖</span>
             {{ jadwal.lokasi || 'Lokasi akan diinformasikan' }}
           </p>
           <p v-if="jadwal.keterangan" class="note">{{ jadwal.keterangan }}</p>
+          <p v-if="String(jadwal.status_perkara || '').trim() === 'Selesai'" class="retention-estimate">
+            {{ estimasiRetensi(jadwal) }}
+          </p>
         </div>
       </article>
     </div>
@@ -87,7 +100,11 @@ async function muatJadwal() {
       throw new Error(hasil.pesan || 'Jadwal sidang gagal dimuat.')
     }
 
-    daftarJadwal.value = Array.isArray(hasil.data) ? hasil.data : []
+    daftarJadwal.value = Array.isArray(hasil.data)
+      ? [...hasil.data]
+        .filter(jadwal => masihDalamEstimasi(jadwal))
+        .sort((a, b) => urutanJadwalTerbaru(a, b))
+      : []
   } catch (error) {
     pesanError.value = error.message || 'Gagal memuat jadwal sidang.'
   } finally {
@@ -115,6 +132,54 @@ function tanggalSingkat(tanggal) {
     month: 'short',
     year: 'numeric'
   })
+}
+
+function batasRetensi(jadwal) {
+  const tanggalMulai = jadwal.waktu_selesai ||
+    (jadwal.tanggal_sidang ? `${String(jadwal.tanggal_sidang).slice(0, 10)}T00:00:00` : null)
+  if (!tanggalMulai) return null
+
+  const mulai = new Date(
+    String(tanggalMulai).includes('T')
+      ? String(tanggalMulai)
+      : String(tanggalMulai).replace(' ', 'T')
+  )
+  if (Number.isNaN(mulai.getTime())) return null
+
+  const batas = new Date(mulai)
+  batas.setDate(batas.getDate() + 30)
+  return batas
+}
+
+function masihDalamEstimasi(jadwal) {
+  if (String(jadwal.status_perkara || '').trim() !== 'Selesai') return true
+
+  const batas = batasRetensi(jadwal)
+  return batas ? new Date() <= batas : true
+}
+
+function urutanJadwalTerbaru(a, b) {
+  const waktuA = new Date(
+    `${String(a.tanggal_sidang || '').slice(0, 10)}T${String(a.waktu_sidang || '00:00').slice(0, 5)}:00`
+  )
+  const waktuB = new Date(
+    `${String(b.tanggal_sidang || '').slice(0, 10)}T${String(b.waktu_sidang || '00:00').slice(0, 5)}:00`
+  )
+
+  const selisihWaktu = waktuB.getTime() - waktuA.getTime()
+  if (selisihWaktu !== 0) return selisihWaktu
+
+  return Number(b.id_jadwal || 0) - Number(a.id_jadwal || 0)
+}
+
+function estimasiRetensi(jadwal) {
+  const batas = batasRetensi(jadwal)
+  if (!batas) return 'Estimasi tersimpan 30 hari setelah sidang selesai.'
+
+  const sisa = Math.ceil((batas.getTime() - Date.now()) / 86400000)
+  return sisa > 0
+    ? `Estimasi tersimpan ${sisa} hari lagi.`
+    : 'Data akan segera hilang dari daftar aktif.'
 }
 
 onMounted(muatJadwal)
@@ -255,6 +320,13 @@ onMounted(muatJadwal)
   font-size: 17px;
 }
 
+.hearing-number {
+  display: inline-block;
+  margin-bottom: 8px;
+  color: #75b8ff;
+  font-size: 12px;
+}
+
 .time-badge {
   padding: 6px 9px;
   border-radius: 99px;
@@ -264,12 +336,32 @@ onMounted(muatJadwal)
   white-space: nowrap;
 }
 
+.completed-hearing-badge {
+  display: inline-flex;
+  width: fit-content;
+  margin-top: 10px;
+  padding: 6px 10px;
+  border: 1px solid rgba(80, 190, 130, 0.35);
+  border-radius: 99px;
+  background: rgba(60, 160, 100, 0.17);
+  color: #a8e6bd;
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .location,
 .note {
   margin: 6px 0 0;
   color: #c4cbd6;
   font-size: 13px;
   line-height: 1.6;
+}
+
+.retention-estimate {
+  margin: 10px 0 0;
+  color: #e5c36b;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .location span {

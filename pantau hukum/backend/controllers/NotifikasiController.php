@@ -200,7 +200,7 @@ class NotifikasiController
         }
     }
 
-    public function hapus($id)
+    public function hapus($id, $idUser = null)
     {
         global $pdo;
 
@@ -216,10 +216,17 @@ class NotifikasiController
         }
 
         try {
-            $query = $pdo->prepare(
-                'DELETE FROM notifikasi WHERE id_notifikasi = ?'
-            );
-            $query->execute([$idNotifikasi]);
+            if ($idUser) {
+                $query = $pdo->prepare(
+                    'DELETE FROM notifikasi WHERE id_notifikasi = ? AND id_user = ?'
+                );
+                $query->execute([$idNotifikasi, $idUser]);
+            } else {
+                $query = $pdo->prepare(
+                    'DELETE FROM notifikasi WHERE id_notifikasi = ?'
+                );
+                $query->execute([$idNotifikasi]);
+            }
 
             if ($query->rowCount() === 0) {
                 http_response_code(404);
@@ -241,6 +248,31 @@ class NotifikasiController
             echo json_encode([
                 'status' => 'error',
                 'pesan' => 'Gagal menghapus notifikasi.'
+            ]);
+        }
+    }
+
+    public function hapusSemua($idUser)
+    {
+        global $pdo;
+
+        try {
+            $query = $pdo->prepare(
+                'DELETE FROM notifikasi WHERE id_user = ?'
+            );
+            $query->execute([$idUser]);
+
+            echo json_encode([
+                'status' => 'success',
+                'pesan' => 'Semua notifikasi berhasil dihapus.'
+            ]);
+        } catch (PDOException $error) {
+            error_log($error->getMessage());
+            http_response_code(500);
+
+            echo json_encode([
+                'status' => 'error',
+                'pesan' => 'Gagal menghapus semua notifikasi.'
             ]);
         }
     }

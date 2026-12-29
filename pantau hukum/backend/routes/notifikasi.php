@@ -32,6 +32,14 @@ if ($method === 'GET') {
         $data['id_notifikasi'] ?? null,
         $user['id_user']
     );
+} elseif ($method === 'DELETE' && $user['role'] === 'pengguna') {
+    $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+    $semua = filter_input(INPUT_GET, 'semua', FILTER_VALIDATE_BOOL);
+    if ($semua) {
+        $controller->hapusSemua($user['id_user']);
+    } else {
+        $controller->hapus($id, $user['id_user']);
+    }
 } elseif ($method === 'DELETE' && $user['role'] === 'admin') {
     $controller->hapus(filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT));
 } elseif (in_array($method, ['POST', 'PUT', 'DELETE'], true)) {

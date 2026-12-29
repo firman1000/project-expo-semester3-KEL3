@@ -29,7 +29,7 @@ if ($method === 'GET') {
 } elseif ($method === 'PUT' && $user['role'] === 'admin') {
     $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
     $data = json_decode(file_get_contents('php://input'), true) ?? [];
-    $controller->tetapkanJadwal($id, $data);
+    $controller->tetapkanJadwal($id, $data, $user['id_user']);
 } elseif (in_array($method, ['POST', 'PUT', 'DELETE'], true)) {
     http_response_code(403);
     echo json_encode([

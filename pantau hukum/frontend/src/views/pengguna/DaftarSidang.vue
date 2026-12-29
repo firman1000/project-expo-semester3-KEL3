@@ -37,7 +37,7 @@
         Belum ada perkara pada akun Anda. Perkara perlu didaftarkan terlebih dahulu.
       </p>
       <p v-else-if="perkaraTersedia.length === 0 && !sedangMemuat" class="muted">
-        Semua perkara Anda sudah memiliki permohonan yang menunggu jadwal.
+        Semua perkara Anda sudah pernah atau sedang terdaftar pada daftar sidang.
       </p>
       <button class="submit-button" type="submit" :disabled="sedangMengirim || !idPerkara">
         {{ sedangMengirim ? 'Mengirim...' : 'Kirim Permohonan' }}
@@ -68,15 +68,26 @@
               {{ labelStatus(item.status) }}
             </span>
           </div>
+          <span
+            v-if="String(item.status_perkara || '').trim() === 'Selesai'"
+            class="completed-hearing-badge"
+          >
+            ✓ Sidang telah selesai
+          </span>
           <p v-if="item.keterangan_permohonan" class="request-note">
             Catatan: {{ item.keterangan_permohonan }}
           </p>
           <div v-if="item.status === 'terkonfirmasi' && item.tanggal_sidang" class="schedule-details">
-            <strong>Jadwal sidang</strong>
-            <span>{{ formatTanggal(item.tanggal_sidang) }} · {{ String(item.waktu_sidang).slice(0, 5) }}</span>
+            <strong>
+              {{ item.nomor_sidang ? `Sidang Ke-${item.nomor_sidang} — Jadwal sidang` : 'Jadwal sidang' }}
+            </strong>
+            <span>{{ formatTanggal(item.tanggal_sidang) }} · {{ String(item.waktu_sidang).slice(0, 5) }} {{ item.zona_waktu || 'WIB' }}</span>
             <span>{{ item.lokasi || 'Lokasi belum diinformasikan' }}</span>
             <span v-if="item.keterangan_jadwal">{{ item.keterangan_jadwal }}</span>
             <small>Rincian jadwal juga tersedia di menu Lacak Perkara.</small>
+            <small v-if="String(item.status_perkara || '').trim() === 'Selesai'" class="retention-estimate">
+              {{ estimasiRetensi(item) }}
+            </small>
           </div>
         </article>
       </div>
@@ -98,14 +109,13 @@ const pesanError = ref('')
 const pesanSukses = ref('')
 
 const perkaraTersedia = computed(() => {
-  const menunggu = new Set(
+  const sudahTerdaftar = new Set(
     permohonan.value
-      .filter(item => item.status === 'menunggu_jadwal')
       .map(item => String(item.id_perkara))
   )
 
   return perkaraSaya.value.filter(
-    item => !menunggu.has(String(item.id_perkara))
+    item => !sudahTerdaftar.has(String(item.id_perkara))
   )
 })
 
@@ -127,7 +137,9 @@ async function muatData() {
       )
     }
 
-    permohonan.value = Array.isArray(hasilPermohonan.data) ? hasilPermohonan.data : []
+    permohonan.value = Array.isArray(hasilPermohonan.data)
+      ? hasilPermohonan.data.filter(item => masihDalamEstimasi(item))
+      : []
     perkaraSaya.value = Array.isArray(hasilPerkara.data) ? hasilPerkara.data : []
   } catch (error) {
     pesanError.value = error.message || 'Gagal memuat data daftar sidang.'
@@ -169,6 +181,40 @@ async function kirimPermohonan() {
 
 function labelStatus(status) {
   return status === 'terkonfirmasi' ? 'Terkonfirmasi' : 'Menunggu Jadwal'
+}
+
+function batasRetensi(item) {
+  const tanggalMulai = item.waktu_selesai ||
+    (item.tanggal_sidang ? `${String(item.tanggal_sidang).slice(0, 10)}T00:00:00` : null)
+  if (!tanggalMulai) return null
+
+  const mulai = new Date(
+    String(tanggalMulai).includes('T')
+      ? String(tanggalMulai)
+      : String(tanggalMulai).replace(' ', 'T')
+  )
+  if (Number.isNaN(mulai.getTime())) return null
+
+  const batas = new Date(mulai)
+  batas.setDate(batas.getDate() + 30)
+  return batas
+}
+
+function masihDalamEstimasi(item) {
+  if (String(item.status_perkara || '').trim() !== 'Selesai') return true
+
+  const batas = batasRetensi(item)
+  return batas ? new Date() <= batas : true
+}
+
+function estimasiRetensi(item) {
+  const batas = batasRetensi(item)
+  if (!batas) return 'Estimasi tersimpan 30 hari setelah sidang selesai.'
+
+  const sisa = Math.ceil((batas.getTime() - Date.now()) / 86400000)
+  return sisa > 0
+    ? `Estimasi tersimpan ${sisa} hari lagi.`
+    : 'Data akan segera hilang dari daftar aktif.'
 }
 
 function formatTanggal(tanggal) {
@@ -335,6 +381,19 @@ onMounted(muatData)
   color: #83d6a6;
 }
 
+.completed-hearing-badge {
+  display: inline-flex;
+  width: fit-content;
+  margin-top: 10px;
+  padding: 6px 10px;
+  border: 1px solid rgba(80, 190, 130, 0.35);
+  border-radius: 99px;
+  background: rgba(60, 160, 100, 0.17);
+  color: #a8e6bd;
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .request-note {
   margin: 12px 0 0;
   color: #c4cbd6;
@@ -359,6 +418,11 @@ onMounted(muatData)
 .schedule-details small,
 .muted {
   color: #aeb7c5;
+}
+
+.schedule-details .retention-estimate {
+  color: #e5c36b;
+  font-weight: 700;
 }
 
 .empty-state {

@@ -44,8 +44,8 @@
     <section v-if="formTerbuka" class="form-card">
       <div class="form-heading">
         <div>
-          <span class="eyebrow">UBAH JADWAL</span>
-          <h3>Edit Jadwal Sidang</h3>
+          <span class="eyebrow">{{ idEdit ? 'UBAH JADWAL' : 'JADWAL LANJUTAN' }}</span>
+          <h3>{{ idEdit ? 'Edit Jadwal Sidang' : 'Tambah Jadwal Sidang Lanjutan' }}</h3>
         </div>
         <button
           type="button"
@@ -81,7 +81,22 @@
 
           <label class="form-field">
             <span>Waktu Sidang</span>
-            <input v-model="form.waktu_sidang" type="time" required />
+            <div class="time-picker">
+              <select v-model="jamSidang" aria-label="Jam sidang" required>
+                <option value="" disabled>Jam</option>
+                <option v-for="jam in daftarJam" :key="jam" :value="jam">{{ jam }}</option>
+              </select>
+              <span>:</span>
+              <select v-model="menitSidang" aria-label="Menit sidang" required>
+                <option value="" disabled>Menit</option>
+                <option v-for="menit in daftarMenit" :key="menit" :value="menit">{{ menit }}</option>
+              </select>
+              <select v-model="zonaSidang" aria-label="Zona waktu sidang" required>
+                <option value="WIB">WIB</option>
+                <option value="WITA">WITA</option>
+                <option value="WIT">WIT</option>
+              </select>
+            </div>
           </label>
 
           <label class="form-field">
@@ -195,6 +210,9 @@
                   <button type="button" class="text-button" @click="editJadwal(item)">
                     Edit
                   </button>
+                  <button type="button" class="text-button" @click="tambahJadwalLanjutan(item)">
+                    Lanjutan
+                  </button>
                   <button
                     type="button"
                     class="delete-button"
@@ -233,6 +251,15 @@ const filterTanggal = ref('semua')
 const pesanError = ref('')
 const pesanSukses = ref('')
 const pesanForm = ref('')
+const jamSidang = ref('')
+const menitSidang = ref('')
+const zonaSidang = ref('WIB')
+const daftarJam = Array.from({ length: 24 }, (_, index) =>
+  String(index).padStart(2, '0')
+)
+const daftarMenit = Array.from({ length: 60 }, (_, index) =>
+  String(index).padStart(2, '0')
+)
 
 const form = reactive(formAwal())
 
@@ -241,6 +268,7 @@ function formAwal() {
     id_perkara: '',
     tanggal_sidang: '',
     waktu_sidang: '',
+    zona_waktu: 'WIB',
     lokasi: '',
     keterangan: ''
   }
@@ -325,6 +353,11 @@ function editJadwal(item) {
   pesanForm.value = ''
   pesanSukses.value = ''
   idEdit.value = item.id_jadwal
+  const waktu = String(item.waktu_sidang || '').slice(0, 5)
+  const [jam = '', menit = ''] = waktu.split(':')
+  jamSidang.value = jam
+  menitSidang.value = menit
+  zonaSidang.value = item.zona_waktu || 'WIB'
   Object.assign(form, {
     id_perkara: String(item.id_perkara),
     tanggal_sidang: item.tanggal_sidang,
@@ -336,8 +369,32 @@ function editJadwal(item) {
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
+function tambahJadwalLanjutan(item) {
+  pesanForm.value = ''
+  pesanSukses.value = ''
+  idEdit.value = null
+  jamSidang.value = ''
+  menitSidang.value = ''
+  zonaSidang.value = 'WIB'
+  Object.assign(form, {
+    id_perkara: String(item.id_perkara),
+    tanggal_sidang: '',
+    waktu_sidang: '',
+    lokasi: item.lokasi || '',
+    keterangan: 'Jadwal lanjutan sidang'
+  })
+  formTerbuka.value = true
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
 async function simpanJadwal() {
-  if (sedangMenyimpan.value || !idEdit.value) return
+  if (sedangMenyimpan.value) return
+  if (!jamSidang.value || !menitSidang.value) {
+    pesanForm.value = 'Pilih jam dan menit sidang.'
+    return
+  }
+  form.waktu_sidang = `${jamSidang.value}:${menitSidang.value}`
+  form.zona_waktu = zonaSidang.value
 
   pesanForm.value = ''
   pesanError.value = ''
@@ -349,13 +406,19 @@ async function simpanJadwal() {
       id_perkara: Number(form.id_perkara),
       tanggal_sidang: form.tanggal_sidang,
       waktu_sidang: form.waktu_sidang,
+      zona_waktu: form.zona_waktu,
       lokasi: form.lokasi,
       keterangan: form.keterangan
     }
-    const hasil = await apiRequest(`jadwal-sidang.php?id=${idEdit.value}`, {
-      method: 'PUT',
-      body: JSON.stringify(data)
-    })
+    const hasil = idEdit.value
+      ? await apiRequest(`jadwal-sidang.php?id=${idEdit.value}`, {
+        method: 'PUT',
+        body: JSON.stringify(data)
+      })
+      : await apiRequest('jadwal-sidang.php', {
+        method: 'POST',
+        body: JSON.stringify(data)
+      })
 
     if (hasil.status !== 'success') {
       throw new Error(hasil.pesan || 'Jadwal sidang gagal disimpan.')
@@ -612,6 +675,18 @@ onMounted(muatData)
 .form-field textarea,
 .filters select {
   padding: 11px 12px;
+}
+
+.time-picker {
+  display: grid;
+  grid-template-columns: minmax(70px, 1fr) auto minmax(70px, 1fr) minmax(82px, 0.9fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.time-picker span {
+  color: #f1d58a;
+  font-weight: 700;
 }
 
 .form-field textarea {

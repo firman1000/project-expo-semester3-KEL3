@@ -132,6 +132,7 @@
                 v-for="kelompok in kelompokStatusPerkara"
                 :key="kelompok.nama"
                 :value="kelompok.nama"
+                :disabled="!kelompokBisaDipilih(kelompok)"
               >
                 {{ kelompok.nama }}
               </option>
@@ -146,6 +147,7 @@
                 v-for="status in statusDalamKelompok"
                 :key="status"
                 :value="status"
+                :disabled="!statusBisaDipilih(status)"
               >
                 {{ status }}
               </option>
@@ -283,6 +285,8 @@ import { apiRequest } from '../../services/api'
 // DATA
 const daftarPerkara = ref([])
 const daftarPengguna = ref([])
+const daftarPermohonanSidang = ref([])
+const daftarJadwalSidang = ref([])
 const kelompokStatusPerkara = [
   {
     nama: 'Tahap 1 – Pendaftaran',
@@ -300,7 +304,11 @@ const kelompokStatusPerkara = [
   },
   {
     nama: 'Tahap 3 – Pemrosesan Perkara',
-    status: ['Dalam Proses', 'Menunggu Penetapan Jadwal Sidang']
+    status: [
+      'Dalam Proses',
+      'Menunggu Pendaftaran Jadwal Sidang',
+      'Menunggu Penetapan Jadwal Sidang'
+    ]
   },
   {
     nama: 'Tahap 4 – Penjadwalan dan Pemanggilan',
@@ -392,13 +400,25 @@ async function muatPerkara() {
   pesanError.value = ''
 
   try {
-    const hasil = await apiRequest('perkara.php')
+    const [hasil, hasilPermohonan, hasilJadwal] = await Promise.all([
+      apiRequest('perkara.php'),
+      apiRequest('daftar-sidang.php'),
+      apiRequest('jadwal-sidang.php')
+    ])
 
     if (hasil.status !== 'success') {
       throw new Error(hasil.pesan || 'Data perkara gagal dimuat.')
     }
 
     daftarPerkara.value = Array.isArray(hasil.data) ? hasil.data : []
+    daftarPermohonanSidang.value =
+      hasilPermohonan.status === 'success' && Array.isArray(hasilPermohonan.data)
+        ? hasilPermohonan.data
+        : []
+    daftarJadwalSidang.value =
+      hasilJadwal.status === 'success' && Array.isArray(hasilJadwal.data)
+        ? hasilJadwal.data
+        : []
   } catch (error) {
     pesanError.value = error.message || 'Terjadi kesalahan.'
   } finally {
@@ -500,13 +520,125 @@ function bukaEditStatus(perkara) {
 
 function statusNormal(status) {
   return status === 'Menunggu Jadwal Sidang'
-    ? 'Menunggu Penetapan Jadwal Sidang'
+    ? 'Menunggu Pendaftaran Jadwal Sidang'
     : status
 }
 
+const indeksStatusSekarang = computed(() =>
+  daftarStatusPerkara.indexOf(statusNormal(perkaraDipilih.value?.status_perkara))
+)
+
+function indeksKelompok(namaKelompok) {
+  const kelompok = kelompokStatusPerkara.find(item => item.nama === namaKelompok)
+  if (!kelompok) return -1
+
+  return daftarStatusPerkara.indexOf(kelompok.status[0])
+}
+
+function statusBisaDipilih(status) {
+  const indeksStatus = daftarStatusPerkara.indexOf(status)
+  const indeksSekarang = indeksStatusSekarang.value
+
+  if (indeksSekarang >= 13 &&
+      indeksSekarang <= 15 &&
+      indeksStatus === 16) {
+    return true
+  }
+
+  if (status === 'Sidang Dilanjutkan') {
+    if (statusNormal(perkaraDipilih.value?.status_perkara) !== 'Sidang Ditunda') {
+      return false
+    }
+
+    if (
+      perkaraDipilih.value?.boleh_sidang_dilanjutkan !== 1 &&
+      perkaraDipilih.value?.boleh_sidang_dilanjutkan !== '1' &&
+      perkaraDipilih.value?.boleh_sidang_dilanjutkan !== true
+    ) {
+      return false
+    }
+  }
+
+  if (indeksStatus >= 10 && indeksStatus <= 15 &&
+      indeksSekarang >= 10 && indeksSekarang <= 15) {
+    return true
+  }
+
+  if (indeksSekarang >= 0 && indeksStatus >= 0 &&
+      indeksStatus !== indeksSekarang &&
+      indeksStatus !== indeksSekarang + 1) {
+    return false
+  }
+
+  if ([
+    'Jadwal Sidang Ditetapkan',
+    'Panggilan Sidang',
+    'Menunggu Hari Sidang'
+  ].includes(status)) {
+    const sudahAdaJadwal = daftarJadwalSidang.value.some(
+      jadwal =>
+        String(jadwal.id_perkara) ===
+        String(perkaraDipilih.value?.id_perkara)
+    )
+    if (!sudahAdaJadwal) return false
+  }
+
+  if (statusNormal(perkaraDipilih.value?.status_perkara) ===
+      'Menunggu Pendaftaran Jadwal Sidang' &&
+      status !== 'Menunggu Pendaftaran Jadwal Sidang') {
+    const sudahDidaftarkan = daftarPermohonanSidang.value.some(
+      permohonan =>
+        String(permohonan.id_perkara) ===
+        String(perkaraDipilih.value?.id_perkara)
+    )
+    if (!sudahDidaftarkan) return false
+  }
+
+  if (statusDariTahapEmpatAtauLima(indeksStatusSekarang.value) &&
+      statusDariTahapEmpatAtauLima(indeksStatus)) {
+    return true
+  }
+
+  return indeksStatus >= 0 && (
+    indeksStatusSekarang.value < 0 ||
+    indeksStatus >= indeksStatusSekarang.value
+  )
+}
+
+function statusDariTahapEmpatAtauLima(indeksStatus) {
+  return indeksStatus >= 10 && indeksStatus <= 15
+}
+
+function kelompokBisaDipilih(kelompok) {
+  if (statusDariTahapEmpatAtauLima(indeksStatusSekarang.value) &&
+      kelompok.status.some(status =>
+        statusDariTahapEmpatAtauLima(daftarStatusPerkara.indexOf(status))
+      )) {
+    return true
+  }
+
+  if (indeksStatusSekarang.value >= 13 &&
+      indeksStatusSekarang.value <= 15 &&
+      kelompok.nama === 'Tahap 6 – Penyelesaian') {
+    return true
+  }
+
+  const indeksKelompokDipilih = indeksKelompok(kelompok.nama)
+  return indeksKelompokDipilih >= indeksStatusSekarang.value &&
+    indeksKelompokDipilih <= indeksStatusSekarang.value + 1
+}
+
 function saatKelompokDipilih() {
-  if (!statusDalamKelompok.value.includes(statusBaru.value)) {
-    statusBaru.value = statusDalamKelompok.value[0] || ''
+  if (kelompokDipilih.value === 'Tahap 6 – Penyelesaian' &&
+      indeksStatusSekarang.value >= 13 &&
+      indeksStatusSekarang.value <= 15) {
+    statusBaru.value = 'Menunggu Putusan'
+    return
+  }
+
+  const statusYangDiizinkan = statusDalamKelompok.value.find(statusBisaDipilih)
+  if (!statusYangDiizinkan || !statusDalamKelompok.value.includes(statusBaru.value)) {
+    statusBaru.value = statusYangDiizinkan || ''
   }
 }
 
@@ -535,6 +667,11 @@ async function simpanEditStatus() {
 
   if (!statusDalamKelompok.value.includes(statusBaru.value)) {
     pesanEdit.value = 'Pilih kelompok dan status perkara yang sesuai.'
+    return
+  }
+
+  if (!statusBisaDipilih(statusBaru.value)) {
+    pesanEdit.value = 'Status hanya dapat diperbarui ke tahap yang lebih maju.'
     return
   }
 

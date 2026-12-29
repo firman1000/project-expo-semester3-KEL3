@@ -6,14 +6,25 @@
         <h2>Notifikasi</h2>
         <p>Pemberitahuan terbaru terkait layanan dan perkara Anda.</p>
       </div>
-      <button
-        type="button"
-        class="refresh-button"
-        :disabled="sedangMemuat"
-        @click="muatNotifikasi"
-      >
-        {{ sedangMemuat ? 'Memuat...' : '↻ Perbarui' }}
-      </button>
+      <div class="heading-actions">
+        <button
+          v-if="daftarNotifikasi.length > 0"
+          type="button"
+          class="delete-all-button"
+          :disabled="sedangMenghapusSemua"
+          @click="hapusSemua"
+        >
+          {{ sedangMenghapusSemua ? 'Menghapus...' : 'Hapus Semua' }}
+        </button>
+        <button
+          type="button"
+          class="refresh-button"
+          :disabled="sedangMemuat"
+          @click="muatNotifikasi"
+        >
+          {{ sedangMemuat ? 'Memuat...' : '↻ Perbarui' }}
+        </button>
+      </div>
     </header>
 
     <p v-if="pesanError" class="message error-message" role="alert">
@@ -53,15 +64,25 @@
             <span>{{ item.status === 'dibaca' ? 'Sudah dibaca' : 'Belum dibaca' }}</span>
           </div>
         </div>
-        <button
-          v-if="item.status === 'belum_dibaca'"
-          type="button"
-          class="read-button"
-          :disabled="idSedangDibaca === item.id_notifikasi"
-          @click="tandaiDibaca(item)"
-        >
-          {{ idSedangDibaca === item.id_notifikasi ? 'Menyimpan...' : 'Tandai dibaca' }}
-        </button>
+        <div class="notification-actions">
+          <button
+            v-if="item.status === 'belum_dibaca'"
+            type="button"
+            class="read-button"
+            :disabled="idSedangDibaca === item.id_notifikasi"
+            @click="tandaiDibaca(item)"
+          >
+            {{ idSedangDibaca === item.id_notifikasi ? 'Menyimpan...' : 'Tandai dibaca' }}
+          </button>
+          <button
+            type="button"
+            class="delete-button"
+            :disabled="idSedangDihapus === item.id_notifikasi"
+            @click="hapusNotifikasi(item)"
+          >
+            {{ idSedangDihapus === item.id_notifikasi ? 'Menghapus...' : 'Hapus' }}
+          </button>
+        </div>
       </article>
     </div>
   </section>
@@ -69,11 +90,13 @@
 
 <script setup>
 import { onMounted, ref } from 'vue'
-import { apiRequest } from '../../services/api'
+import { apiRequest, formatTanggalWaktuIndonesia } from '../../services/api'
 
 const daftarNotifikasi = ref([])
 const sedangMemuat = ref(false)
 const idSedangDibaca = ref(null)
+const idSedangDihapus = ref(null)
+const sedangMenghapusSemua = ref(false)
 const pesanError = ref('')
 
 async function muatNotifikasi() {
@@ -121,6 +144,55 @@ async function tandaiDibaca(item) {
   }
 }
 
+async function hapusNotifikasi(item) {
+  if (idSedangDihapus.value !== null) return
+
+  idSedangDihapus.value = item.id_notifikasi
+  pesanError.value = ''
+
+  try {
+    const hasil = await apiRequest(
+      `notifikasi.php?id=${item.id_notifikasi}`,
+      { method: 'DELETE' }
+    )
+    if (hasil.status !== 'success') {
+      throw new Error(hasil.pesan || 'Notifikasi gagal dihapus.')
+    }
+
+    daftarNotifikasi.value = daftarNotifikasi.value.filter(
+      notifikasi => notifikasi.id_notifikasi !== item.id_notifikasi
+    )
+  } catch (error) {
+    pesanError.value = error.message || 'Gagal menghapus notifikasi.'
+  } finally {
+    idSedangDihapus.value = null
+  }
+}
+
+async function hapusSemua() {
+  if (sedangMenghapusSemua.value) return
+  if (!window.confirm('Hapus semua notifikasi Anda?')) return
+
+  sedangMenghapusSemua.value = true
+  pesanError.value = ''
+
+  try {
+    const hasil = await apiRequest(
+      'notifikasi.php?semua=true',
+      { method: 'DELETE' }
+    )
+    if (hasil.status !== 'success') {
+      throw new Error(hasil.pesan || 'Notifikasi gagal dihapus.')
+    }
+
+    daftarNotifikasi.value = []
+  } catch (error) {
+    pesanError.value = error.message || 'Gagal menghapus semua notifikasi.'
+  } finally {
+    sedangMenghapusSemua.value = false
+  }
+}
+
 function labelKanal(kanal) {
   return {
     push: 'Dalam aplikasi',
@@ -130,18 +202,7 @@ function labelKanal(kanal) {
 }
 
 function formatTanggal(tanggal) {
-  if (!tanggal) return '—'
-  const date = new Date(String(tanggal).replace(' ', 'T'))
-
-  if (Number.isNaN(date.getTime())) return tanggal
-
-  return date.toLocaleString('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  })
+  return formatTanggalWaktuIndonesia(tanggal).replace('\n', ' · ')
 }
 
 onMounted(muatNotifikasi)
@@ -205,6 +266,38 @@ onMounted(muatNotifikasi)
 }
 
 .refresh-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.heading-actions,
+.notification-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.delete-all-button,
+.delete-button {
+  border: 1px solid rgba(255, 120, 120, 0.45);
+  border-radius: 7px;
+  background: rgba(180, 55, 55, 0.12);
+  color: #ffb7b7;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.delete-all-button {
+  padding: 10px 12px;
+}
+
+.delete-button {
+  padding: 8px 11px;
+}
+
+.delete-all-button:disabled,
+.delete-button:disabled {
   opacity: 0.6;
   cursor: wait;
 }

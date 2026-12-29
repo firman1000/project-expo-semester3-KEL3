@@ -71,6 +71,7 @@ CREATE TABLE jadwal_sidang (
     id_perkara INT NOT NULL,
     tanggal_sidang DATE NOT NULL,
     waktu_sidang TIME NOT NULL,
+    zona_waktu ENUM('WIB', 'WITA', 'WIT') NOT NULL DEFAULT 'WIB',
     lokasi VARCHAR(150),
     keterangan TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

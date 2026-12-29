@@ -9,6 +9,7 @@ services:
       MARIADB_DATABASE: pantau_hukum
       MARIADB_USER: pantau_user
       MARIADB_PASSWORD: ${DB_PASSWORD}
+      TZ: Asia/Jakarta
     ports:
       - "3307:3306"
     networks:
@@ -33,6 +34,7 @@ services:
       DB_NAME: pantau_hukum
       DB_USER: pantau_user
       DB_PASSWORD: ${DB_PASSWORD}
+      TZ: Asia/Jakarta
     depends_on:
       - database
     networks:

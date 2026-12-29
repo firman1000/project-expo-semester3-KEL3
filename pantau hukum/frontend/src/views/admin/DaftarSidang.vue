@@ -83,7 +83,22 @@
         </label>
         <label>
           Waktu Sidang
-          <input v-model="form.waktu_sidang" type="time" required />
+          <div class="time-picker">
+            <select v-model="jamSidang" aria-label="Jam sidang" required>
+              <option value="" disabled>Jam</option>
+              <option v-for="jam in daftarJam" :key="jam" :value="jam">{{ jam }}</option>
+            </select>
+            <span>:</span>
+            <select v-model="menitSidang" aria-label="Menit sidang" required>
+              <option value="" disabled>Menit</option>
+              <option v-for="menit in daftarMenit" :key="menit" :value="menit">{{ menit }}</option>
+            </select>
+            <select v-model="zonaSidang" aria-label="Zona waktu sidang" required>
+              <option value="WIB">WIB</option>
+              <option value="WITA">WITA</option>
+              <option value="WIT">WIT</option>
+            </select>
+          </div>
         </label>
         <label>
           Lokasi
@@ -114,9 +129,19 @@ const sedangMemuat = ref(false)
 const sedangMenyimpan = ref(false)
 const pesanError = ref('')
 const pesanSukses = ref('')
+const jamSidang = ref('')
+const menitSidang = ref('')
+const zonaSidang = ref('WIB')
+const daftarJam = Array.from({ length: 24 }, (_, index) =>
+  String(index).padStart(2, '0')
+)
+const daftarMenit = Array.from({ length: 60 }, (_, index) =>
+  String(index).padStart(2, '0')
+)
 const form = ref({
   tanggal_sidang: '',
   waktu_sidang: '',
+  zona_waktu: 'WIB',
   lokasi: '',
   keterangan_jadwal: ''
 })
@@ -142,9 +167,14 @@ async function muatPermohonan() {
 
 function bukaForm(item) {
   permohonanDipilih.value = item
+  const waktu = item.waktu_sidang ? String(item.waktu_sidang).slice(0, 5) : ''
+  const [jam = '', menit = ''] = waktu.split(':')
+  jamSidang.value = jam
+  menitSidang.value = menit
+  zonaSidang.value = item.zona_waktu || 'WIB'
   Object.assign(form.value, {
     tanggal_sidang: item.tanggal_sidang || '',
-    waktu_sidang: item.waktu_sidang ? String(item.waktu_sidang).slice(0, 5) : '',
+    waktu_sidang: waktu,
     lokasi: item.lokasi || '',
     keterangan_jadwal: item.keterangan_jadwal || ''
   })
@@ -159,6 +189,12 @@ function tutupForm() {
 
 async function simpanJadwal() {
   if (!permohonanDipilih.value || sedangMenyimpan.value) return
+  if (!jamSidang.value || !menitSidang.value) {
+    pesanError.value = 'Pilih jam dan menit sidang.'
+    return
+  }
+  form.value.waktu_sidang = `${jamSidang.value}:${menitSidang.value}`
+  form.value.zona_waktu = zonaSidang.value
 
   sedangMenyimpan.value = true
   pesanError.value = ''
@@ -385,6 +421,23 @@ td small {
 
 .schedule-form textarea {
   resize: vertical;
+}
+
+.time-picker {
+  display: grid;
+  grid-template-columns: minmax(70px, 1fr) auto minmax(70px, 1fr) minmax(82px, 0.9fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.time-picker span {
+  color: #f1d58a;
+  font-weight: 700;
+}
+
+.time-picker select {
+  width: 100%;
+  min-width: 0;
 }
 
 .close-button {

@@ -11,3 +11,7 @@ CREATE TABLE IF NOT EXISTS permohonan_sidang (
     FOREIGN KEY (id_user) REFERENCES users(id_user),
     FOREIGN KEY (id_jadwal) REFERENCES jadwal_sidang(id_jadwal)
 ) ENGINE=InnoDB;
+
+ALTER TABLE jadwal_sidang
+    ADD COLUMN IF NOT EXISTS zona_waktu ENUM('WIB', 'WITA', 'WIT')
+    NOT NULL DEFAULT 'WIB';

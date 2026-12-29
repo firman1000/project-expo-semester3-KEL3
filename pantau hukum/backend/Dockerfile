@@ -1,5 +1,8 @@
 FROM php:8.3-apache-bookworm
 
+ENV TZ=Asia/Jakarta
+RUN echo "date.timezone = Asia/Jakarta" > /usr/local/etc/php/conf.d/timezone.ini
+
 # Instal ekstensi PHP untuk MariaDB/MySQL
 RUN docker-php-ext-install pdo pdo_mysql
 

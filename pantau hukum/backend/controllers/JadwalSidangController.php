@@ -21,11 +21,18 @@ class JadwalSidangController
                     j.waktu_sidang,
                     j.lokasi,
                     j.keterangan,
-                    j.created_at
+                    j.zona_waktu,
+                    j.created_at,
+                    (
+                        SELECT COUNT(*)
+                        FROM jadwal_sidang j2
+                        WHERE j2.id_perkara = j.id_perkara
+                          AND j2.id_jadwal <= j.id_jadwal
+                    ) AS nomor_sidang
                 FROM jadwal_sidang j
                 INNER JOIN perkara p ON p.id_perkara = j.id_perkara
                 INNER JOIN users u ON u.id_user = p.id_user
-                ORDER BY j.tanggal_sidang ASC, j.waktu_sidang ASC
+                ORDER BY j.tanggal_sidang DESC, j.waktu_sidang DESC, j.id_jadwal DESC
             ");
 
             echo json_encode([
@@ -55,14 +62,29 @@ class JadwalSidangController
                     j.id_perkara,
                     p.nomor_perkara,
                     p.nama_perkara,
+                    p.status_perkara,
+                    (
+                        SELECT r.waktu_perubahan
+                        FROM riwayat_status_perkara r
+                        WHERE r.id_perkara = p.id_perkara
+                          AND r.status_baru = 'Selesai'
+                        ORDER BY r.waktu_perubahan DESC, r.id_riwayat DESC
+                        LIMIT 1
+                    ) AS waktu_selesai,
                     j.tanggal_sidang,
                     j.waktu_sidang,
                     j.lokasi,
-                    j.keterangan
+                    j.keterangan,
+                    (
+                        SELECT COUNT(*)
+                        FROM jadwal_sidang j2
+                        WHERE j2.id_perkara = j.id_perkara
+                          AND j2.id_jadwal <= j.id_jadwal
+                    ) AS nomor_sidang
                 FROM jadwal_sidang j
                 INNER JOIN perkara p ON p.id_perkara = j.id_perkara
                 WHERE p.id_user = ?
-                ORDER BY j.tanggal_sidang ASC, j.waktu_sidang ASC
+                ORDER BY j.tanggal_sidang DESC, j.waktu_sidang DESC, j.id_jadwal DESC
             ");
 
             $query->execute([$idUser]);
@@ -83,7 +105,139 @@ class JadwalSidangController
         }
     }
 
-    public function ubah($id, $data)
+    public function tambahLanjutan($data, $idAdmin)
+    {
+        global $pdo;
+
+        $jadwal = $this->validasiData($data);
+        if ($jadwal === null) {
+            return;
+        }
+
+        try {
+            $pdo->beginTransaction();
+
+            $cekPerkara = $pdo->prepare(
+                'SELECT id_perkara, id_user, nomor_perkara, status_perkara
+                 FROM perkara
+                 WHERE id_perkara = ?
+                 FOR UPDATE'
+            );
+            $cekPerkara->execute([$jadwal['id_perkara']]);
+            $perkara = $cekPerkara->fetch(PDO::FETCH_ASSOC);
+
+            if (!$perkara) {
+                $pdo->rollBack();
+                http_response_code(404);
+                echo json_encode([
+                    'status' => 'error',
+                    'pesan' => 'Perkara tidak ditemukan.'
+                ]);
+                return;
+            }
+
+            $statusSaatIni = $perkara['status_perkara'];
+            $statusDiizinkan = [
+                'Jadwal Sidang Ditetapkan',
+                'Panggilan Sidang',
+                'Menunggu Hari Sidang',
+                'Dalam Persidangan',
+                'Sidang Ditunda',
+                'Sidang Dilanjutkan'
+            ];
+            if (!in_array($statusSaatIni, $statusDiizinkan, true)) {
+                $pdo->rollBack();
+                http_response_code(422);
+                echo json_encode([
+                    'status' => 'error',
+                    'pesan' => 'Jadwal lanjutan hanya dapat ditambahkan pada Tahap 4 atau Tahap 5.'
+                ]);
+                return;
+            }
+
+            $insert = $pdo->prepare("
+                INSERT INTO jadwal_sidang
+                    (id_perkara, tanggal_sidang, waktu_sidang, zona_waktu, lokasi, keterangan)
+                VALUES (?, ?, ?, ?, ?, ?)
+            ");
+            $insert->execute([
+                $jadwal['id_perkara'],
+                $jadwal['tanggal_sidang'],
+                $jadwal['waktu_sidang'],
+                $jadwal['zona_waktu'],
+                $jadwal['lokasi'],
+                $jadwal['keterangan']
+            ]);
+
+            $hitunganSidang = $pdo->prepare(
+                'SELECT COUNT(*) FROM jadwal_sidang WHERE id_perkara = ?'
+            );
+            $hitunganSidang->execute([$jadwal['id_perkara']]);
+            $nomorSidang = (int) $hitunganSidang->fetchColumn();
+
+            $statusBaru = 'Sidang Dilanjutkan';
+            $keterangan = sprintf(
+                'Sidang Ke-%d — Jadwal lanjutan sidang ditetapkan pada %s pukul %s%s.',
+                $nomorSidang,
+                date('d-m-Y', strtotime($jadwal['tanggal_sidang'])),
+                $jadwal['waktu_sidang'],
+                $jadwal['lokasi'] ? ' di ' . $jadwal['lokasi'] : ''
+            );
+            if ($jadwal['keterangan']) {
+                $keterangan .= ' ' . $jadwal['keterangan'];
+            }
+
+            $update = $pdo->prepare(
+                'UPDATE perkara SET status_perkara = ? WHERE id_perkara = ?'
+            );
+            $update->execute([$statusBaru, $jadwal['id_perkara']]);
+
+            $riwayat = $pdo->prepare("
+                INSERT INTO riwayat_status_perkara
+                    (id_perkara, id_admin, status_sebelumnya, status_baru, keterangan)
+                VALUES (?, ?, ?, ?, ?)
+            ");
+            $riwayat->execute([
+                $jadwal['id_perkara'],
+                $idAdmin,
+                $statusSaatIni,
+                $statusBaru,
+                $keterangan
+            ]);
+
+            $notifikasi = $pdo->prepare("
+                INSERT INTO notifikasi (id_user, judul, pesan, kanal)
+                VALUES (?, 'Perubahan Status Perkara', ?, 'push')
+            ");
+            $notifikasi->execute([
+                (int) $perkara['id_user'],
+                sprintf(
+                    'Status perkara %s berubah menjadi "%s". %s',
+                    $perkara['nomor_perkara'],
+                    $statusBaru,
+                    $keterangan
+                )
+            ]);
+
+            $pdo->commit();
+            echo json_encode([
+                'status' => 'success',
+                'pesan' => 'Jadwal lanjutan berhasil ditambahkan dan perkara dilanjutkan.'
+            ]);
+        } catch (PDOException $error) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            error_log($error->getMessage());
+            http_response_code(500);
+            echo json_encode([
+                'status' => 'error',
+                'pesan' => 'Gagal menambahkan jadwal lanjutan.'
+            ]);
+        }
+    }
+
+    public function ubah($id, $data, $idAdmin)
     {
         global $pdo;
 
@@ -145,7 +299,7 @@ class JadwalSidangController
             }
 
             $cekPerkara = $pdo->prepare(
-                'SELECT id_perkara, id_user, nomor_perkara FROM perkara WHERE id_perkara = ? FOR UPDATE'
+                'SELECT id_perkara, id_user, nomor_perkara, status_perkara FROM perkara WHERE id_perkara = ? FOR UPDATE'
             );
             $cekPerkara->execute([$jadwal['id_perkara']]);
             $dataPerkara = $cekPerkara->fetch(PDO::FETCH_ASSOC);
@@ -166,6 +320,7 @@ class JadwalSidangController
                     id_perkara = ?,
                     tanggal_sidang = ?,
                     waktu_sidang = ?,
+                    zona_waktu = ?,
                     lokasi = ?,
                     keterangan = ?
                 WHERE id_jadwal = ?
@@ -174,10 +329,20 @@ class JadwalSidangController
                 $jadwal['id_perkara'],
                 $jadwal['tanggal_sidang'],
                 $jadwal['waktu_sidang'],
+                $jadwal['zona_waktu'],
                 $jadwal['lokasi'],
                 $jadwal['keterangan'],
                 $idJadwal
             ]);
+            $this->sinkronStatusJadwal(
+                $dataPerkara['id_perkara'],
+                $idAdmin,
+                $dataPerkara['status_perkara'],
+                $jadwal['tanggal_sidang'],
+                $jadwal['waktu_sidang'],
+                $jadwal['lokasi'],
+                $jadwal['keterangan']
+            );
             $this->konfirmasiPermohonanMenunggu(
                 $jadwal['id_perkara'],
                 $idJadwal
@@ -273,6 +438,115 @@ class JadwalSidangController
         }
     }
 
+    private function sinkronStatusJadwal(
+        $idPerkara,
+        $idAdmin,
+        $statusSaatIni,
+        $tanggal,
+        $waktu,
+        $lokasi,
+        $keteranganJadwal
+    ) {
+        global $pdo;
+
+        $urutan = [
+            'Pengajuan Perkara',
+            'Terdaftar',
+            'Menunggu Verifikasi',
+            'Dalam Verifikasi',
+            'Perlu Perbaikan Dokumen',
+            'Dokumen Dilengkapi',
+            'Terverifikasi',
+            'Dalam Proses',
+            'Menunggu Pendaftaran Jadwal Sidang',
+            'Menunggu Penetapan Jadwal Sidang',
+            'Jadwal Sidang Ditetapkan',
+            'Panggilan Sidang',
+            'Menunggu Hari Sidang',
+            'Dalam Persidangan',
+            'Sidang Ditunda',
+            'Sidang Dilanjutkan',
+            'Menunggu Putusan',
+            'Putusan Ditetapkan',
+            'Menunggu Penyelesaian Administrasi',
+            'Selesai'
+        ];
+
+        $statusSaatIni = $statusSaatIni === 'Menunggu Jadwal Sidang'
+            ? 'Menunggu Pendaftaran Jadwal Sidang'
+            : $statusSaatIni;
+
+        if ($statusSaatIni === 'Sidang Ditunda') {
+            $statusBaru = 'Sidang Dilanjutkan';
+        } else {
+            $statusBaru = 'Jadwal Sidang Ditetapkan';
+        }
+
+        $indeksSaatIni = array_search($statusSaatIni, $urutan, true);
+        $indeksDitetapkan = array_search('Jadwal Sidang Ditetapkan', $urutan, true);
+
+        if (
+            $statusSaatIni !== 'Sidang Ditunda' &&
+            $indeksSaatIni !== false &&
+            $indeksDitetapkan !== false &&
+            $indeksSaatIni >= $indeksDitetapkan
+        ) {
+            return;
+        }
+
+        $keterangan = sprintf(
+            '%s pada %s pukul %s%s.',
+            $statusBaru === 'Sidang Dilanjutkan'
+                ? 'Jadwal lanjutan sidang ditetapkan'
+                : 'Jadwal sidang ditetapkan',
+            date('d-m-Y', strtotime($tanggal)),
+            $waktu,
+            $lokasi ? ' di ' . $lokasi : ''
+        );
+        if ($keteranganJadwal) {
+            $keterangan .= ' ' . $keteranganJadwal;
+        }
+
+        $ubahStatus = $pdo->prepare(
+            'UPDATE perkara SET status_perkara = ? WHERE id_perkara = ?'
+        );
+        $ubahStatus->execute([$statusBaru, $idPerkara]);
+
+        $riwayat = $pdo->prepare("
+            INSERT INTO riwayat_status_perkara
+                (id_perkara, id_admin, status_sebelumnya, status_baru, keterangan)
+            VALUES (?, ?, ?, ?, ?)
+        ");
+        $riwayat->execute([
+            $idPerkara,
+            $idAdmin,
+            $statusSaatIni,
+            $statusBaru,
+            $keterangan
+        ]);
+
+        $dataPengguna = $pdo->prepare(
+            'SELECT id_user, nomor_perkara FROM perkara WHERE id_perkara = ?'
+        );
+        $dataPengguna->execute([$idPerkara]);
+        $pengguna = $dataPengguna->fetch(PDO::FETCH_ASSOC);
+        if ($pengguna) {
+            $notifikasi = $pdo->prepare("
+                INSERT INTO notifikasi (id_user, judul, pesan, kanal)
+                VALUES (?, 'Perubahan Status Perkara', ?, 'push')
+            ");
+            $notifikasi->execute([
+                (int) $pengguna['id_user'],
+                sprintf(
+                    'Status perkara %s berubah menjadi "%s". %s',
+                    $pengguna['nomor_perkara'],
+                    $statusBaru,
+                    $keterangan
+                )
+            ]);
+        }
+    }
+
     private function konfirmasiPermohonanMenunggu($idPerkara, $idJadwal)
     {
         global $pdo;
@@ -332,6 +606,7 @@ class JadwalSidangController
         $waktu = trim($data['waktu_sidang'] ?? '');
         $lokasi = trim($data['lokasi'] ?? '');
         $keterangan = trim($data['keterangan'] ?? '');
+        $zonaWaktu = strtoupper(trim($data['zona_waktu'] ?? 'WIB'));
         $tanggalValid = DateTime::createFromFormat('!Y-m-d', $tanggal);
         $waktuValid = DateTime::createFromFormat('!H:i', $waktu);
 
@@ -341,7 +616,8 @@ class JadwalSidangController
             !$tanggalValid ||
             $tanggalValid->format('Y-m-d') !== $tanggal ||
             !$waktuValid ||
-            $waktuValid->format('H:i') !== $waktu
+            $waktuValid->format('H:i') !== $waktu ||
+            !in_array($zonaWaktu, ['WIB', 'WITA', 'WIT'], true)
         ) {
             http_response_code(422);
             echo json_encode([
@@ -355,6 +631,7 @@ class JadwalSidangController
             'id_perkara' => $idPerkara,
             'tanggal_sidang' => $tanggal,
             'waktu_sidang' => $waktu,
+            'zona_waktu' => $zonaWaktu,
             'lokasi' => $lokasi !== '' ? $lokasi : null,
             'keterangan' => $keterangan !== '' ? $keterangan : null
         ];

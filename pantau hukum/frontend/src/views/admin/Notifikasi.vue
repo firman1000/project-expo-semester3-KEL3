@@ -220,7 +220,7 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { apiRequest } from '../../services/api'
+import { apiRequest, formatTanggalWaktuIndonesia } from '../../services/api'
 
 const daftarNotifikasi = ref([])
 const daftarPengguna = ref([])
@@ -379,18 +379,7 @@ function labelKanal(kanal) {
 }
 
 function formatTanggal(tanggal) {
-  if (!tanggal) return '—'
-  const date = new Date(String(tanggal).replace(' ', 'T'))
-
-  if (Number.isNaN(date.getTime())) return tanggal
-
-  return date.toLocaleString('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  })
+  return formatTanggalWaktuIndonesia(tanggal).replace('\n', ' · ')
 }
 
 onMounted(muatData)

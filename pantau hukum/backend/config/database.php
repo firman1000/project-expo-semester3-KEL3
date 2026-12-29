@@ -1,5 +1,7 @@
 <?php
 
+date_default_timezone_set('Asia/Jakarta');
+
 $host = getenv('DB_HOST') ?: '127.0.0.1';
 $port = getenv('DB_PORT') ?: '3307';
 $dbname = getenv('DB_NAME') ?: 'pantau_hukum';
@@ -19,6 +21,7 @@ try {
             PDO::ATTR_EMULATE_PREPARES => false
         ]
     );
+    $pdo->exec("SET time_zone = '+07:00'");
 
 } catch (PDOException $e) {
     error_log('Koneksi database gagal: ' . $e->getMessage());

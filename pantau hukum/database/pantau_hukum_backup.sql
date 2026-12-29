@@ -55,6 +55,7 @@ CREATE TABLE `jadwal_sidang` (
   `id_perkara` int(11) NOT NULL,
   `tanggal_sidang` date NOT NULL,
   `waktu_sidang` time NOT NULL,
+  `zona_waktu` enum('WIB','WITA','WIT') NOT NULL DEFAULT 'WIB',
   `lokasi` varchar(150) DEFAULT NULL,
   `keterangan` text DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT current_timestamp()
