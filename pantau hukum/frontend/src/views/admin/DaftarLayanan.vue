@@ -220,11 +220,21 @@
 
         <label>
           Jam Pelayanan
-          <input
-            v-model="formJadwal.jam"
-            type="time"
-            required
-          />
+          <div class="schedule-time-picker">
+            <select v-model="jamPelayanan" aria-label="Jam pelayanan" required>
+              <option value="" disabled>Jam</option>
+              <option v-for="jam in daftarJam" :key="jam" :value="jam">
+                {{ jam }}
+              </option>
+            </select>
+            <span>:</span>
+            <select v-model="menitPelayanan" aria-label="Menit pelayanan" required>
+              <option value="" disabled>Menit</option>
+              <option v-for="menit in daftarMenit" :key="menit" :value="menit">
+                {{ menit }}
+              </option>
+            </select>
+          </div>
         </label>
 
         <label>
@@ -284,6 +294,14 @@ const formJadwal = ref({
   ruangan: '',
   catatan: ''
 })
+const jamPelayanan = ref('09')
+const menitPelayanan = ref('00')
+const daftarJam = Array.from({ length: 24 }, (_, index) =>
+  String(index).padStart(2, '0')
+)
+const daftarMenit = Array.from({ length: 60 }, (_, index) =>
+  String(index).padStart(2, '0')
+)
 
 const tanggalHariIni = new Date().toISOString().slice(0, 10)
 
@@ -399,12 +417,16 @@ async function ubahStatus(item, statusBaru) {
 
   if (statusBaru === 'jadwal_ditetapkan') {
     itemJadwal.value = item
+    const waktu = String(item.jam_pelayanan || '09:00').slice(0, 5)
+    const [jam = '09', menit = '00'] = waktu.split(':')
     formJadwal.value = {
       tanggal: item.tanggal_pelayanan || item.tanggal_antrean || tanggalHariIni,
-      jam: String(item.jam_pelayanan || '09:00').slice(0, 5),
+      jam: waktu,
       ruangan: item.ruangan || '',
       catatan: item.catatan_pelayanan || ''
     }
+    jamPelayanan.value = jam
+    menitPelayanan.value = menit
     pesanJadwalError.value = ''
     modalJadwalTerbuka.value = true
     return
@@ -478,6 +500,12 @@ function tutupModalJadwal() {
 async function simpanJadwal() {
   if (!itemJadwal.value || sedangMenyimpanJadwal.value) return
 
+  if (!jamPelayanan.value || !menitPelayanan.value) {
+    pesanJadwalError.value = 'Jam dan menit pelayanan wajib dipilih.'
+    return
+  }
+
+  formJadwal.value.jam = `${jamPelayanan.value}:${menitPelayanan.value}`
   sedangMenyimpanJadwal.value = true
   pesanJadwalError.value = ''
 
@@ -950,6 +978,19 @@ tbody tr:hover {
 .schedule-modal select option {
   background: #142239;
   color: #fff;
+}
+
+.schedule-time-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.schedule-time-picker span {
+  color: #e5c36b;
+  font-size: 18px;
+  font-weight: 800;
 }
 
 .schedule-error {

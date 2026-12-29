@@ -293,65 +293,111 @@
       ×
     </button>
 
-    <span class="queue-label">PANTAU-HUKUM</span>
+    <div class="queue-modal-header">
+      <span class="queue-label">PANTAU-HUKUM</span>
+      <h2>Formulir Daftar Layanan</h2>
+      <p class="queue-description">
+        Pilih layanan dan tentukan tanggal kunjungan Anda.
+      </p>
+    </div>
 
-    <h2>Formulir Daftar Layanan</h2>
-
-    <p class="queue-description">
-      Silakan pilih layanan dan tanggal kunjungan Anda.
-    </p>
+    <div class="queue-progress" aria-label="Langkah formulir">
+      <div class="queue-progress-step" :class="{ active: true, complete: idLayananDipilih }">
+        <span>1</span>
+        <div>
+          <strong>Pilih Layanan</strong>
+          <small>{{ idLayananDipilih ? 'Sudah dipilih' : 'Langkah pertama' }}</small>
+        </div>
+      </div>
+      <div class="queue-progress-line" :class="{ complete: idLayananDipilih }"></div>
+      <div class="queue-progress-step" :class="{ active: idLayananDipilih, complete: tanggalAntrean }">
+        <span>2</span>
+        <div>
+          <strong>Tanggal Kunjungan</strong>
+          <small>{{ tanggalAntrean ? 'Tanggal ditentukan' : 'Langkah kedua' }}</small>
+        </div>
+      </div>
+    </div>
 
     <form @submit.prevent="daftarAntrean">
 
-      <div class="queue-form-group">
-        <label>Pilih Layanan</label>
+      <section class="queue-form-card">
+        <div class="queue-form-card-heading">
+          <span class="queue-form-card-icon" aria-hidden="true">01</span>
+          <div>
+            <strong>Pilih Layanan</strong>
+            <small>Pilih layanan hukum yang Anda butuhkan.</small>
+          </div>
+        </div>
 
-        <select
-          v-model="idLayananDipilih"
-          required
-        >
-          <option value="" disabled>
-            -- Pilih Layanan --
-          </option>
+        <div class="queue-form-group">
+          <label for="layanan-daftar">Jenis Layanan</label>
 
-          <option
-            v-for="layanan in daftarLayananAktif"
-            :key="layanan.id_layanan"
-            :value="layanan.id_layanan"
+          <select
+            id="layanan-daftar"
+            v-model="idLayananDipilih"
+            required
           >
-            {{ layanan.nama_layanan }}
-          </option>
-        </select>
+            <option value="" disabled>
+              -- Pilih Layanan --
+            </option>
 
-        <small v-if="daftarLayananAktif.length === 0">
-          Belum ada layanan aktif yang tersedia.
-        </small>
-      </div>
+            <option
+              v-for="layanan in daftarLayananAktif"
+              :key="layanan.id_layanan"
+              :value="layanan.id_layanan"
+            >
+              {{ layanan.nama_layanan }}
+            </option>
+          </select>
 
-      <div
-        v-if="idLayananDipilih"
-        class="selected-service"
-      >
-        <strong>Deskripsi Layanan</strong>
+          <small v-if="daftarLayananAktif.length === 0">
+            Belum ada layanan aktif yang tersedia.
+          </small>
+        </div>
 
-        <p>
-          {{
-            daftarLayananAktif.find(
-              item => Number(item.id_layanan) === Number(idLayananDipilih)
-            )?.deskripsi || 'Tidak ada deskripsi layanan.'
-          }}
-        </p>
-      </div>
+        <div
+          v-if="idLayananDipilih"
+          class="selected-service"
+        >
+          <strong>Deskripsi Layanan</strong>
+          <p>
+            {{
+              daftarLayananAktif.find(
+                item => Number(item.id_layanan) === Number(idLayananDipilih)
+              )?.deskripsi || 'Tidak ada deskripsi layanan.'
+            }}
+          </p>
+        </div>
+      </section>
 
-      <div class="queue-form-group">
-        <label>Tanggal Antrean</label>
+      <section class="queue-form-card">
+        <div class="queue-form-card-heading">
+          <span class="queue-form-card-icon" aria-hidden="true">02</span>
+          <div>
+            <strong>Tentukan Jadwal</strong>
+            <small>Pilih tanggal kunjungan mulai hari ini.</small>
+          </div>
+        </div>
 
-        <input
-          v-model="tanggalAntrean"
-          type="date"
-          :min="tanggalHariIni()"
-          required
-        />
+        <div class="queue-form-group">
+          <label for="tanggal-daftar">Tanggal Antrean</label>
+          <input
+            id="tanggal-daftar"
+            v-model="tanggalAntrean"
+            type="date"
+            :min="tanggalHariIni()"
+            required
+          />
+        </div>
+      </section>
+
+      <div v-if="idLayananDipilih && tanggalAntrean" class="queue-review">
+        <span>Ringkasan Pendaftaran</span>
+        <strong>
+          {{ daftarLayananAktif.find(item => Number(item.id_layanan) === Number(idLayananDipilih))?.nama_layanan }}
+        </strong>
+        <small>{{ formatTanggalForm(tanggalAntrean) }}</small>
       </div>
 
       <p v-if="errorAntrean" class="queue-error">
@@ -549,8 +595,19 @@ function tanggalHariIni() {
   const tahun = sekarang.getFullYear()
   const bulan = String(sekarang.getMonth() + 1).padStart(2, '0')
   const hari = String(sekarang.getDate()).padStart(2, '0')
-
   return `${tahun}-${bulan}-${hari}`
+}
+
+function formatTanggalForm(tanggal) {
+  if (!tanggal) return '-'
+  const date = new Date(`${String(tanggal).slice(0, 10)}T00:00:00`)
+  if (Number.isNaN(date.getTime())) return tanggal
+  return date.toLocaleDateString('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  })
 }
 // FORM PROFIL
 const formProfil = reactive({
@@ -1812,7 +1869,9 @@ onBeforeUnmount(() => {
 .queue-modal {
   position: relative;
   width: 100%;
-  max-width: 480px;
+  max-width: 560px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
   padding: 32px;
   box-sizing: border-box;
   border: 1px solid #c9a65b;
@@ -1839,6 +1898,11 @@ onBeforeUnmount(() => {
   letter-spacing: 2px;
 }
 
+.queue-modal-header {
+  padding-right: 28px;
+  margin-bottom: 20px;
+}
+
 .queue-modal h2 {
   margin: 12px 0;
   color: #e5c77f;
@@ -1849,11 +1913,123 @@ onBeforeUnmount(() => {
   color: #cbd3df;
   font-size: 13px;
   line-height: 1.6;
-  margin-bottom: 25px;
+  margin-bottom: 0;
+}
+
+.queue-progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 42px minmax(0, 1fr);
+  align-items: center;
+  margin-bottom: 18px;
+  padding: 14px;
+  border: 1px solid rgba(201, 166, 91, 0.35);
+  border-radius: 9px;
+  background: rgba(16, 36, 62, 0.72);
+}
+
+.queue-progress-step {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  color: #8390a3;
+}
+
+.queue-progress-step > span {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #526078;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.queue-progress-step div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.queue-progress-step strong {
+  color: inherit;
+  font-size: 11px;
+}
+
+.queue-progress-step small {
+  color: inherit;
+  font-size: 9px;
+}
+
+.queue-progress-step.active,
+.queue-progress-step.complete {
+  color: #f1d58a;
+}
+
+.queue-progress-step.active > span,
+.queue-progress-step.complete > span {
+  border-color: #e5c77f;
+  background: #c9a65b;
+  color: #091426;
+}
+
+.queue-progress-line {
+  height: 2px;
+  background: #526078;
+}
+
+.queue-progress-line.complete {
+  background: #c9a65b;
+}
+
+.queue-form-card {
+  margin-bottom: 12px;
+  padding: 16px;
+  border: 1px solid rgba(201, 166, 91, 0.38);
+  border-radius: 9px;
+  background: rgba(16, 36, 62, 0.58);
+}
+
+.queue-form-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 14px;
+}
+
+.queue-form-card-heading > div {
+  display: grid;
+  gap: 3px;
+}
+
+.queue-form-card-heading strong {
+  color: #f1d58a;
+  font-size: 13px;
+}
+
+.queue-form-card-heading small {
+  color: #adb8c7;
+  font-size: 10px;
+}
+
+.queue-form-card-icon {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #c9a65b;
+  border-radius: 8px;
+  background: rgba(201, 166, 91, 0.12);
+  color: #e5c77f;
+  font-size: 11px;
+  font-weight: 800;
 }
 
 .queue-form-group {
-  margin-bottom: 20px;
+  margin-bottom: 0;
 }
 
 .queue-form-group label {
@@ -1910,6 +2086,38 @@ onBeforeUnmount(() => {
   font-size: 12px;
   line-height: 1.6;
   margin-bottom: 0;
+}
+
+.queue-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 14px;
+  margin-top: 14px;
+  padding: 13px 15px;
+  border-left: 3px solid #e5c77f;
+  border-radius: 6px;
+  background: rgba(201, 166, 91, 0.1);
+}
+
+.queue-review span {
+  grid-column: 1 / -1;
+  color: #d5b66f;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.queue-review strong {
+  color: #fff;
+  font-size: 12px;
+}
+
+.queue-review small {
+  align-self: center;
+  color: #cbd3df;
+  font-size: 10px;
+  text-align: right;
 }
 
 .queue-error {
@@ -2053,6 +2261,37 @@ onBeforeUnmount(() => {
 @media (max-width: 600px) {
   .queue-modal {
     padding: 27px 20px;
+  }
+
+  .queue-progress {
+    grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr);
+    padding: 11px;
+  }
+
+  .queue-progress-step {
+    gap: 6px;
+  }
+
+  .queue-progress-step > span {
+    width: 26px;
+    height: 26px;
+    flex-basis: 26px;
+  }
+
+  .queue-progress-step strong {
+    font-size: 9px;
+  }
+
+  .queue-progress-step small {
+    display: none;
+  }
+
+  .queue-review {
+    grid-template-columns: 1fr;
+  }
+
+  .queue-review small {
+    text-align: left;
   }
 
   .queue-heading {
