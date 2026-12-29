@@ -165,7 +165,7 @@ class AntreanController
         try {
             // Pastikan layanan tersedia dan aktif
             $cekLayanan = $pdo->prepare("
-                SELECT id_layanan
+                SELECT id_layanan, nama_layanan
                 FROM layanan
                 WHERE id_layanan = ?
                   AND LOWER(status) = 'aktif'
@@ -173,7 +173,8 @@ class AntreanController
 
             $cekLayanan->execute([$idLayanan]);
 
-            if (!$cekLayanan->fetch()) {
+            $layanan = $cekLayanan->fetch(PDO::FETCH_ASSOC);
+            if (!$layanan) {
                 http_response_code(404);
 
                 echo json_encode([
@@ -206,7 +207,7 @@ class AntreanController
                 WHERE id_user = ?
                   AND id_layanan = ?
                   AND tanggal_antrean = ?
-                  AND status_antrean != 'batal'
+                  AND status_antrean NOT IN ('batal', 'dibatalkan')
                 LIMIT 1
             ");
 
@@ -238,30 +239,58 @@ class AntreanController
 
             $nomorAntrean = (int) $nomorQuery->fetchColumn();
 
-            // Simpan antrean
-            $simpan = $pdo->prepare("
-                INSERT INTO antrean (
-                    id_user,
-                    id_layanan,
-                    tanggal_antrean,
-                    nomor_antrean,
-                    status_antrean
-                )
-                VALUES (?, ?, ?, ?, 'menunggu_konfirmasi')
-            ");
+            // Simpan antrean dan notifikasi dalam satu transaksi
+            $pdo->beginTransaction();
 
-            $simpan->execute([
-                $idUser,
-                $idLayanan,
-                $tanggal,
-                $nomorAntrean
-            ]);
+            try {
+                $simpan = $pdo->prepare("
+                    INSERT INTO antrean (
+                        id_user,
+                        id_layanan,
+                        tanggal_antrean,
+                        nomor_antrean,
+                        status_antrean
+                    )
+                    VALUES (?, ?, ?, ?, 'menunggu_konfirmasi')
+                ");
+
+                $simpan->execute([
+                    $idUser,
+                    $idLayanan,
+                    $tanggal,
+                    $nomorAntrean
+                ]);
+
+                $idAntrean = (int) $pdo->lastInsertId();
+                $namaLayanan = $layanan['nama_layanan'];
+
+                $notifikasi = $pdo->prepare("
+                    INSERT INTO notifikasi (id_user, judul, pesan, kanal, status)
+                    VALUES (?, ?, ?, 'push', 'belum_dibaca')
+                ");
+                $notifikasi->execute([
+                    $idUser,
+                    'Pendaftaran Layanan Berhasil',
+                    'Pendaftaran layanan ' . $namaLayanan .
+                    ' berhasil dibuat. Nomor antrean Anda A-' .
+                    str_pad((string) $nomorAntrean, 3, '0', STR_PAD_LEFT) .
+                    ' untuk tanggal ' . $tanggal .
+                    '. Status: Menunggu Konfirmasi.'
+                ]);
+
+                $pdo->commit();
+            } catch (PDOException $error) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                throw $error;
+            }
 
             echo json_encode([
                 'status' => 'success',
                 'pesan' => 'Pendaftaran antrean berhasil.',
                 'data' => [
-                    'id_antrean' => (int) $pdo->lastInsertId(),
+                    'id_antrean' => $idAntrean,
                     'id_layanan' => $idLayanan,
                     'tanggal_antrean' => $tanggal,
                     'nomor_antrean' => $nomorAntrean,
@@ -382,7 +411,7 @@ class AntreanController
                     UPDATE antrean
                     SET status_antrean = ?,
                         waktu_selesai = CASE
-                            WHEN ? = 'selesai_dilayani'
+                            WHEN ? IN ('selesai', 'selesai_dilayani')
                             THEN COALESCE(waktu_selesai, CURRENT_TIMESTAMP)
                             ELSE waktu_selesai
                         END

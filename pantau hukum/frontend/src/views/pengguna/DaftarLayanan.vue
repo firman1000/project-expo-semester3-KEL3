@@ -120,6 +120,12 @@
               <span class="summary-detail">Layanan: {{ item.nama_layanan }}</span>
               <span class="summary-detail">Tanggal pendaftaran: {{ formatTanggal(item.tanggal_antrean) }}</span>
               <span class="summary-detail">Status terkini: {{ labelStatus(item.status_antrean) }}.</span>
+              <span
+                v-if="layananSelesai(item)"
+                class="summary-retention"
+              >
+                {{ estimasiRetentionLayanan(item) }}
+              </span>
             </span>
             <span class="summary-chevron" aria-hidden="true">
               {{ alurTerbuka(item) ? '⌄' : '›' }}
@@ -278,6 +284,40 @@ function kelasTahap(item, index) {
 
 function statusKelas(status) {
   return statusNormal(status)
+}
+
+function layananSelesai(item) {
+  return ['selesai', 'selesai_dilayani'].includes(
+    String(item.status_antrean || '').toLowerCase()
+  )
+}
+
+function estimasiRetentionLayanan(layanan) {
+  const tanggalMulai = layanan.waktu_selesai ||
+    (layanan.tanggal_pelayanan
+      ? `${String(layanan.tanggal_pelayanan).slice(0, 10)}T00:00:00`
+      : null)
+
+  if (!tanggalMulai) {
+    return 'Estimasi tersimpan sementara di daftar layanan selama 30 hari.'
+  }
+
+  const mulai = new Date(
+    String(tanggalMulai).includes('T')
+      ? String(tanggalMulai)
+      : String(tanggalMulai).replace(' ', 'T')
+  )
+  if (Number.isNaN(mulai.getTime())) {
+    return 'Estimasi tersimpan sementara di daftar layanan selama 30 hari.'
+  }
+
+  const batas = new Date(mulai)
+  batas.setDate(batas.getDate() + 30)
+  const sisa = Math.ceil((batas.getTime() - Date.now()) / 86400000)
+
+  return sisa > 0
+    ? `Estimasi tersimpan sementara di daftar layanan ${sisa} hari lagi.`
+    : 'Batas estimasi 30 hari layanan ini telah berakhir.'
 }
 
 function alurTerbuka(item) {
@@ -592,6 +632,12 @@ function formatTanggal(tanggal) {
 .registration-date {
   color: #b9c3d1;
   font-size: 12px;
+}
+
+.summary-retention {
+  color: #e5c36b;
+  font-size: 11px;
+  font-weight: 700;
 }
 
 .summary-chevron {

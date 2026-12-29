@@ -19,38 +19,83 @@
     </div>
 
     <div v-else>
-      <section v-if="daftarLayananSelesai.length > 0" class="service-history-section">
+      <section v-if="daftarLayananRiwayat.length > 0" class="service-history-section">
         <div class="history-section-heading">
           <h3>Riwayat Layanan Hukum</h3>
-          <p>Pelayanan yang telah selesai beserta estimasi waktu penyimpanan.</p>
+          <p>Riwayat pendaftaran dan perkembangan seluruh layanan Anda.</p>
         </div>
         <div class="service-history-list">
           <article
-            v-for="layanan in daftarLayananSelesai"
+            v-for="layanan in daftarLayananRiwayat"
             :key="layanan.id_antrean"
             class="service-history-card"
           >
-            <div class="service-history-heading">
-              <div>
-                <strong>A-{{ String(layanan.nomor_antrean).padStart(3, '0') }}</strong>
-                <h4>{{ layanan.nama_layanan }}</h4>
+            <button
+              type="button"
+              class="service-history-summary"
+              :aria-expanded="alurLayananTerbuka(layanan)"
+              @click="toggleAlurLayanan(layanan)"
+            >
+              <div class="service-history-heading">
+                <div>
+                  <strong>A-{{ String(layanan.nomor_antrean).padStart(3, '0') }}</strong>
+                  <h4>{{ layanan.nama_layanan }}</h4>
+                </div>
+                <span class="completed-badge" :class="statusKelasLayanan(layanan.status_antrean)">
+                  {{ labelStatusLayanan(layanan.status_antrean) }}
+                </span>
               </div>
-              <span class="completed-badge">Selesai</span>
+              <p>Tanggal pendaftaran: {{ formatTanggal(layanan.tanggal_antrean) }}</p>
+              <p v-if="layanan.tanggal_pelayanan">
+                Jadwal selesai: {{ formatTanggal(layanan.tanggal_pelayanan) }}
+                · {{ String(layanan.jam_pelayanan || '').slice(0, 5) }}
+                · {{ layanan.ruangan || 'Ruangan belum ditentukan' }}
+              </p>
+              <span class="service-summary-chevron" aria-hidden="true">
+                {{ alurLayananTerbuka(layanan) ? '⌄' : '›' }}
+              </span>
+            </button>
+
+            <div v-if="alurLayananTerbuka(layanan)" class="service-history-expanded">
+              <h4>Perjalanan Layanan</h4>
+              <ol class="service-timeline">
+                <li
+                  v-for="(tahap, index) in tahapanLayanan"
+                  :key="tahap.status"
+                  class="service-timeline-item"
+                  :class="kelasTahapLayanan(layanan, index)"
+                >
+                  <div class="service-timeline-rail" aria-hidden="true">
+                    <span class="service-timeline-marker"></span>
+                  </div>
+                  <div class="service-timeline-copy">
+                    <div class="service-timeline-title">
+                      <strong>{{ tahap.label }}</strong>
+                      <span
+                        v-if="indeksStatusLayanan(layanan) === index"
+                        class="service-current-label"
+                      >
+                        Posisi saat ini
+                      </span>
+                    </div>
+                    <p>{{ tahap.keterangan }}</p>
+                  </div>
+                </li>
+              </ol>
+              <p
+                v-if="layanan.status_antrean === 'dibatalkan' || layanan.status_antrean === 'batal'"
+                class="service-cancelled"
+              >
+                Pendaftaran ini dibatalkan.
+              </p>
             </div>
-            <p>Tanggal pendaftaran: {{ formatTanggal(layanan.tanggal_antrean) }}</p>
-            <p v-if="layanan.tanggal_pelayanan">
-              Jadwal selesai: {{ formatTanggal(layanan.tanggal_pelayanan) }}
-              · {{ String(layanan.jam_pelayanan || '').slice(0, 5) }}
-              · {{ layanan.ruangan || 'Ruangan belum ditentukan' }}
-            </p>
-            <p class="retention-estimate">{{ estimasiRiwayatLayanan(layanan) }}</p>
           </article>
         </div>
       </section>
 
-      <section v-if="daftarSelesai.length === 0 && daftarLayananSelesai.length === 0" class="information-card">
+      <section v-if="daftarSelesai.length === 0 && daftarLayananRiwayat.length === 0" class="information-card">
         <span class="card-icon" aria-hidden="true">▧</span>
-        <div><h3>Belum Ada Riwayat</h3><p>Belum ada perkara atau layanan yang telah selesai.</p></div>
+        <div><h3>Belum Ada Riwayat</h3><p>Belum ada riwayat perkara atau pendaftaran layanan.</p></div>
       </section>
 
       <section v-if="daftarSelesai.length > 0" class="case-history-section">
@@ -148,10 +193,19 @@ const kelompokTahapan = [
 const semuaTahapan = kelompokTahapan.flatMap(kelompok => kelompok.status)
 
 const daftarSelesai = ref([])
-const daftarLayananSelesai = ref([])
+const daftarLayananRiwayat = ref([])
 const sedangMemuat = ref(false)
 const pesanError = ref('')
 const alurTerbukaPerkara = ref({})
+const alurTerbukaLayanan = ref([])
+
+const tahapanLayanan = [
+  { status: 'menunggu_konfirmasi', label: 'Menunggu Konfirmasi', keterangan: 'Pendaftaran sudah masuk dan menunggu tindak lanjut admin.' },
+  { status: 'jadwal_ditetapkan', label: 'Jadwal Ditetapkan', keterangan: 'Admin sudah memberikan jadwal pelayanan.' },
+  { status: 'menunggu_pelayanan', label: 'Menunggu Pelayanan', keterangan: 'Pengguna menunggu waktu pelayanan.' },
+  { status: 'sedang_dilayani', label: 'Sedang Dilayani', keterangan: 'Pelayanan sedang berlangsung.' },
+  { status: 'selesai_dilayani', label: 'Selesai Dilayani', keterangan: 'Pelayanan sudah selesai.' }
+]
 
 async function muatRiwayat() {
   if (sedangMemuat.value) return
@@ -167,12 +221,8 @@ async function muatRiwayat() {
       ? hasilPerkara.data.filter(perkara => String(perkara.status_perkara || '').trim() === 'Selesai')
       : []
 
-    daftarLayananSelesai.value = hasilAntrean.status === 'success' && Array.isArray(hasilAntrean.data)
-      ? hasilAntrean.data.filter(layanan =>
-          ['selesai', 'selesai_dilayani'].includes(
-            String(layanan.status_antrean || '').toLowerCase()
-          ) && masihDalamEstimasiLayanan(layanan)
-        )
+    daftarLayananRiwayat.value = hasilAntrean.status === 'success' && Array.isArray(hasilAntrean.data)
+      ? hasilAntrean.data
       : []
   } catch (error) {
     pesanError.value = error.message || 'Gagal memuat riwayat perkara.'
@@ -188,6 +238,18 @@ function alurTerbuka(perkara) {
 function toggleAlur(perkara) {
   const id = perkara.id_perkara
   alurTerbukaPerkara.value[id] = !alurTerbukaPerkara.value[id]
+}
+
+function alurLayananTerbuka(layanan) {
+  return alurTerbukaLayanan.value.includes(layanan.id_antrean)
+}
+
+function toggleAlurLayanan(layanan) {
+  if (alurLayananTerbuka(layanan)) {
+    alurTerbukaLayanan.value = alurTerbukaLayanan.value.filter(id => id !== layanan.id_antrean)
+  } else {
+    alurTerbukaLayanan.value = [...alurTerbukaLayanan.value, layanan.id_antrean]
+  }
 }
 
 function riwayatUntukStatus(perkara, status) {
@@ -263,38 +325,51 @@ function kelompokTerakhir() {
   return 'Tahap 6 – Penyelesaian'
 }
 
-function batasRetensiLayanan(layanan) {
-  const tanggalMulai = layanan.waktu_selesai ||
-    (layanan.tanggal_pelayanan
-      ? `${String(layanan.tanggal_pelayanan).slice(0, 10)}T00:00:00`
-      : null)
-  if (!tanggalMulai) return null
+function labelStatusLayanan(status) {
+  const nilai = String(status || '').toLowerCase()
+  return {
+    menunggu: 'Menunggu Konfirmasi',
+    dipanggil: 'Menunggu Pelayanan',
+    selesai: 'Selesai',
+    batal: 'Dibatalkan',
+    menunggu_konfirmasi: 'Menunggu Konfirmasi',
+    jadwal_ditetapkan: 'Jadwal Ditetapkan',
+    menunggu_pelayanan: 'Menunggu Pelayanan',
+    sedang_dilayani: 'Sedang Dilayani',
+    selesai_dilayani: 'Selesai',
+    dibatalkan: 'Dibatalkan'
+  }[nilai] || status
+}
 
-  const mulai = new Date(
-    String(tanggalMulai).includes('T')
-      ? String(tanggalMulai)
-      : String(tanggalMulai).replace(' ', 'T')
+function statusKelasLayanan(status) {
+  const nilai = String(status || '').toLowerCase()
+  if (['selesai', 'selesai_dilayani'].includes(nilai)) return 'status-selesai'
+  if (['batal', 'dibatalkan'].includes(nilai)) return 'status-batal'
+  if (['jadwal_ditetapkan', 'menunggu_pelayanan', 'sedang_dilayani'].includes(nilai)) return 'status-proses'
+  return 'status-menunggu'
+}
+
+function statusNormalLayanan(status) {
+  const nilai = String(status || '').toLowerCase()
+  if (nilai === 'menunggu') return 'menunggu_konfirmasi'
+  if (nilai === 'dipanggil') return 'menunggu_pelayanan'
+  if (nilai === 'selesai') return 'selesai_dilayani'
+  if (nilai === 'batal') return 'dibatalkan'
+  return nilai
+}
+
+function indeksStatusLayanan(layanan) {
+  return tahapanLayanan.findIndex(
+    tahap => tahap.status === statusNormalLayanan(layanan.status_antrean)
   )
-  if (Number.isNaN(mulai.getTime())) return null
-
-  const batas = new Date(mulai)
-  batas.setDate(batas.getDate() + 30)
-  return batas
 }
 
-function masihDalamEstimasiLayanan(layanan) {
-  const batas = batasRetensiLayanan(layanan)
-  return batas ? new Date() <= batas : true
-}
-
-function estimasiRiwayatLayanan(layanan) {
-  const batas = batasRetensiLayanan(layanan)
-  if (!batas) return 'Estimasi tersimpan 30 hari setelah layanan selesai.'
-
-  const sisa = Math.ceil((batas.getTime() - Date.now()) / 86400000)
-  return sisa > 0
-    ? `Estimasi tersimpan ${sisa} hari lagi.`
-    : 'Data layanan akan segera dihapus dari riwayat aktif.'
+function kelasTahapLayanan(layanan, index) {
+  const posisi = indeksStatusLayanan(layanan)
+  if (posisi < 0) return 'pending'
+  if (index < posisi) return 'completed'
+  if (index === posisi) return 'current'
+  return 'pending'
 }
 
 function formatTanggal(tanggal) {
@@ -347,10 +422,24 @@ onMounted(muatRiwayat)
   gap: 14px;
 }
 .service-history-card {
-  padding: 18px;
+  overflow: hidden;
   border: 1px solid rgba(201,154,60,.35);
   border-radius: 11px;
   background: linear-gradient(135deg,#182b45,#101c30);
+}
+.service-history-summary {
+  position: relative;
+  width: 100%;
+  padding: 18px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.service-history-summary:hover {
+  background: rgba(32,51,78,.72);
 }
 .service-history-heading {
   display: flex;
@@ -374,8 +463,103 @@ onMounted(muatRiwayat)
   font-size: 12px;
   line-height: 1.55;
 }
-.retention-estimate {
-  color: #e5c36b !important;
+.service-summary-chevron {
+  position: absolute;
+  right: 18px;
+  bottom: 14px;
+  color: #e5c36b;
+  font-size: 24px;
+}
+.service-history-expanded {
+  padding: 16px 18px 18px;
+  border-top: 1px solid rgba(201,154,60,.18);
+}
+.service-history-expanded h4 {
+  margin: 0 0 12px;
+  color: #f1d58a;
+  font-size: 13px;
+}
+.service-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.service-timeline-item {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  min-height: 62px;
+}
+.service-timeline-rail {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+.service-timeline-rail::after {
+  content: '';
+  position: absolute;
+  top: 17px;
+  bottom: -17px;
+  width: 2px;
+  background: #394a62;
+}
+.service-timeline-item:last-child .service-timeline-rail::after {
+  display: none;
+}
+.service-timeline-marker {
+  position: relative;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  margin-top: 5px;
+  border: 2px solid #718096;
+  border-radius: 50%;
+  background: #101c30;
+}
+.service-timeline-item.completed .service-timeline-marker,
+.service-timeline-item.current .service-timeline-marker {
+  border-color: #e5c36b;
+  background: #e5c36b;
+}
+.service-timeline-item.completed .service-timeline-rail::after,
+.service-timeline-item.current .service-timeline-rail::after {
+  background: #c99a3c;
+}
+.service-timeline-copy {
+  padding-bottom: 14px;
+}
+.service-timeline-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.service-timeline-title strong {
+  color: #dfe5ed;
+  font-size: 12px;
+}
+.service-timeline-item.pending .service-timeline-title strong,
+.service-timeline-item.pending .service-timeline-copy p {
+  color: #7f8ba0;
+}
+.service-timeline-item.current .service-timeline-title strong {
+  color: #f1d58a;
+}
+.service-timeline-copy p {
+  margin: 5px 0 0;
+  color: #b9c3d1;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.service-current-label {
+  padding: 3px 7px;
+  border-radius: 20px;
+  background: rgba(201,154,60,.16);
+  color: #f1d58a;
+  font-size: 9px;
+  font-weight: 700;
+}
+.service-cancelled {
+  color: #f49b9b !important;
   font-weight: 700;
 }
 .history-card { overflow: hidden; border: 1px solid rgba(201,154,60,.35); border-radius:12px; background:linear-gradient(135deg,#182b45,#101c30); }
@@ -385,6 +569,10 @@ onMounted(muatRiwayat)
 .summary-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:4px; }
 .summary-title { color:#fff; font-size:20px; }
 .completed-badge { padding:6px 10px; border-radius:99px; background:rgba(60,160,100,.17); color:#a8e6bd; font-size:12px; font-weight:700; }
+.completed-badge.status-menunggu { background:rgba(230,176,65,.15); color:#f1c66c; }
+.completed-badge.status-proses { background:rgba(73,155,220,.15); color:#80c4f4; }
+.completed-badge.status-selesai { background:rgba(60,160,100,.17); color:#a8e6bd; }
+.completed-badge.status-batal { background:rgba(220,85,85,.15); color:#f49b9b; }
 .summary-detail { color:#bfc8d6; font-size:13px; line-height:1.55; }
 .summary-chevron { color:#e5c36b; font-size:34px; }
 .history-expanded { border-top:1px solid rgba(201,154,60,.18); }
