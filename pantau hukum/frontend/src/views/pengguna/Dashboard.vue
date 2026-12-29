@@ -48,32 +48,27 @@
       </div>
 
       <div class="services">
-        <div class="service-card">
-          <div class="service-icon">⚖</div>
-          <h3>Layanan Hukum</h3>
-          <p>Lihat layanan hukum yang tersedia.</p>
-          <button type="button" @click="$emit('pindah-halaman', 'layanan')">
-            Lihat Layanan
+        <article
+          v-for="menu in menuAksesCepat"
+          :key="menu.halaman"
+          class="service-card"
+        >
+          <div class="service-card-heading">
+            <div class="service-icon">{{ menu.icon }}</div>
+            <span class="service-label">{{ menu.label }}</span>
+          </div>
+          <h3>{{ menu.judul }}</h3>
+          <p>{{ menu.deskripsi }}</p>
+          <button
+            type="button"
+            @click="menu.aksi === 'antrean'
+              ? $emit('buka-antrean')
+              : $emit('pindah-halaman', menu.halaman)"
+          >
+            {{ menu.tombol }}
+            <span aria-hidden="true">→</span>
           </button>
-        </div>
-
-        <div class="service-card">
-          <div class="service-icon">▤</div>
-          <h3>Daftar Layanan</h3>
-          <p>Daftarkan dan pantau kunjungan layanan hukum Anda.</p>
-          <button type="button" @click="$emit('buka-antrean')">
-            Daftar Sekarang
-          </button>
-        </div>
-
-        <div class="service-card">
-          <div class="service-icon">▧</div>
-          <h3>Daftar Sidang</h3>
-          <p>Ajukan permohonan jadwal sidang perkara Anda.</p>
-          <button type="button" @click="$emit('pindah-halaman', 'daftar-sidang')">
-            Ajukan Jadwal
-          </button>
-        </div>
+        </article>
       </div>
     </section>
   </div>
@@ -91,6 +86,58 @@ defineProps({
 })
 
 defineEmits(['pindah-halaman', 'buka-antrean'])
+
+const menuAksesCepat = [
+  {
+    halaman: 'layanan',
+    icon: '⚖',
+    label: 'LAYANAN',
+    judul: 'Layanan Hukum',
+    deskripsi: 'Lihat daftar dan informasi layanan hukum yang tersedia.',
+    tombol: 'Lihat Layanan'
+  },
+  {
+    halaman: 'antrean',
+    aksi: 'antrean',
+    icon: '▤',
+    label: 'ANTREAN',
+    judul: 'Daftar Layanan',
+    deskripsi: 'Ambil nomor antrean dan pantau kunjungan Anda.',
+    tombol: 'Daftar Sekarang'
+  },
+  {
+    halaman: 'perkara',
+    icon: '▣',
+    label: 'PERKARA',
+    judul: 'Lacak Perkara',
+    deskripsi: 'Pantau perkembangan dan status perkara Anda.',
+    tombol: 'Lacak Perkara'
+  },
+  {
+    halaman: 'daftar-sidang',
+    icon: '▧',
+    label: 'SIDANG',
+    judul: 'Daftar Sidang',
+    deskripsi: 'Ajukan permohonan jadwal untuk perkara Anda.',
+    tombol: 'Ajukan Jadwal'
+  },
+  {
+    halaman: 'jadwal',
+    icon: '▦',
+    label: 'JADWAL',
+    judul: 'Jadwal Sidang',
+    deskripsi: 'Lihat tanggal, waktu, dan lokasi sidang Anda.',
+    tombol: 'Buka Jadwal'
+  },
+  {
+    halaman: 'riwayat',
+    icon: '↺',
+    label: 'RIWAYAT',
+    judul: 'Riwayat Layanan',
+    deskripsi: 'Tinjau riwayat kunjungan dan layanan sebelumnya.',
+    tombol: 'Lihat Riwayat'
+  }
+]
 </script>
 
 <style scoped>
@@ -202,12 +249,16 @@ defineEmits(['pindah-halaman', 'buka-antrean'])
 
 .services {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
 }
 
 .service-card {
-  padding: 25px;
+  min-width: 0;
+  min-height: 235px;
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
   border: 1px solid #a8894c;
   border-radius: 9px;
   background: rgba(9, 20, 38, 0.94);
@@ -217,6 +268,14 @@ defineEmits(['pindah-halaman', 'buka-antrean'])
 .service-card:hover {
   transform: translateY(-3px);
   border-color: #e5c77f;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+}
+
+.service-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .service-icon {
@@ -231,6 +290,13 @@ defineEmits(['pindah-halaman', 'buka-antrean'])
   font-size: 22px;
 }
 
+.service-label {
+  color: #c7a961;
+  font-size: 9px;
+  font-weight: bold;
+  letter-spacing: 1.4px;
+}
+
 .service-card h3 {
   color: #e5c77f;
   font-size: 17px;
@@ -238,13 +304,19 @@ defineEmits(['pindah-halaman', 'buka-antrean'])
 }
 
 .service-card p {
-  min-height: 45px;
+  flex: 1;
+  min-height: 42px;
   color: #dce3ed;
   font-size: 13px;
   line-height: 1.7;
 }
 
 .service-card button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
   padding: 11px 17px;
   margin-top: 10px;
   border: 1px solid #c9a65b;
@@ -260,6 +332,12 @@ defineEmits(['pindah-halaman', 'buka-antrean'])
 .service-card button:hover {
   background: #c9a65b;
   color: #091426;
+}
+
+@media (max-width: 950px) {
+  .services {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 650px) {
