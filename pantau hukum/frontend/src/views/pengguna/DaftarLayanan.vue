@@ -82,37 +82,110 @@
       <div v-else-if="antrean.length === 0" class="empty-state">
         Anda belum memiliki pendaftaran layanan.
       </div>
-      <div v-else class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>No.</th>
-              <th>Nomor Antrean</th>
-              <th>Nama Layanan</th>
-              <th>Tanggal</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="(item, index) in antrean" :key="item.id_antrean">
-              <td>{{ index + 1 }}</td>
-              <td class="queue-number">A-{{ String(item.nomor_antrean).padStart(3, '0') }}</td>
-              <td>{{ item.nama_layanan }}</td>
-              <td>{{ formatTanggal(item.tanggal_antrean) }}</td>
-              <td>
-                <span class="status-badge" :class="String(item.status_antrean).toLowerCase()">
+      <div v-else class="service-status-list">
+        <nav class="service-tabs" aria-label="Filter status layanan">
+          <button
+            v-for="tab in tabStatus"
+            :key="tab.key"
+            type="button"
+            :class="{ active: tabAktif === tab.key }"
+            @click="tabAktif = tab.key"
+          >
+            {{ tab.label }}
+          </button>
+        </nav>
+
+        <div v-if="antreanFiltered.length === 0" class="empty-state">
+          Tidak ada layanan pada kategori status ini.
+        </div>
+
+        <article
+          v-for="item in antreanFiltered"
+          :key="item.id_antrean"
+          class="service-card"
+        >
+          <button
+            type="button"
+            class="service-summary"
+            :aria-expanded="alurTerbuka(item)"
+            @click="toggleAlur(item)"
+          >
+            <span class="summary-copy">
+              <span class="summary-heading">
+                <strong>Antrean #A-{{ String(item.nomor_antrean).padStart(3, '0') }}</strong>
+                <span class="status-badge" :class="statusKelas(item.status_antrean)">
                   {{ labelStatus(item.status_antrean) }}
                 </span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+              </span>
+              <span class="summary-detail">Layanan: {{ item.nama_layanan }}</span>
+              <span class="summary-detail">Tanggal pendaftaran: {{ formatTanggal(item.tanggal_antrean) }}</span>
+              <span class="summary-detail">Status terkini: {{ labelStatus(item.status_antrean) }}.</span>
+            </span>
+            <span class="summary-chevron" aria-hidden="true">
+              {{ alurTerbuka(item) ? '⌄' : '›' }}
+            </span>
+          </button>
+
+          <div v-if="alurTerbuka(item)" class="service-expanded">
+            <div class="service-details">
+              <div class="service-heading">
+                <div>
+                  <span class="service-label">NOMOR ANTREAN</span>
+                  <h3>A-{{ String(item.nomor_antrean).padStart(3, '0') }}</h3>
+                </div>
+                <span class="service-type">{{ item.nama_layanan }}</span>
+              </div>
+              <p class="registration-date">
+                Terdaftar pada {{ formatTanggal(item.tanggal_antrean) }}
+              </p>
+              <div
+                v-if="item.status_antrean === 'jadwal_ditetapkan' && item.tanggal_pelayanan"
+                class="service-schedule"
+              >
+                <h4>Jadwal Pelayanan</h4>
+                <strong>{{ formatTanggal(item.tanggal_pelayanan) }} · {{ String(item.jam_pelayanan).slice(0, 5) }}</strong>
+                <span>{{ item.ruangan || 'Ruangan belum ditentukan' }}</span>
+                <span v-if="item.catatan_pelayanan">{{ item.catatan_pelayanan }}</span>
+              </div>
+            </div>
+
+            <div class="timeline-section">
+              <h4>Perjalanan Layanan</h4>
+              <ol class="timeline">
+                <li
+                  v-for="(tahap, index) in tahapanLayanan"
+                  :key="tahap.status"
+                  class="timeline-item"
+                  :class="kelasTahap(item, index)"
+                >
+                  <div class="timeline-rail" aria-hidden="true">
+                    <span class="timeline-marker"></span>
+                  </div>
+                  <div class="timeline-copy">
+                    <div class="timeline-title">
+                      <strong>{{ tahap.label }}</strong>
+                      <span
+                        v-if="indeksStatus(item) === index"
+                        class="current-label"
+                      >
+                        Posisi saat ini
+                      </span>
+                    </div>
+                    <p class="timeline-description">{{ tahap.keterangan }}</p>
+                  </div>
+                </li>
+              </ol>
+            </div>
+          </div>
+        </article>
       </div>
     </section>
   </div>
 </template>
 
 <script setup>
+import { computed, ref } from 'vue'
+
 const props = defineProps({
   antrean: {
     type: Array,
@@ -130,30 +203,106 @@ const props = defineProps({
 
 defineEmits(['buka-antrean', 'refresh'])
 
+const tabAktif = ref('semua')
+const idTerbuka = ref([])
+const tabStatus = [
+  { key: 'semua', label: 'Semua' },
+  { key: 'aktif', label: 'Aktif' },
+  { key: 'selesai', label: 'Selesai' },
+  { key: 'batal', label: 'Dibatalkan' }
+]
+
+const tahapanLayanan = [
+  { status: 'menunggu_konfirmasi', label: 'Menunggu Konfirmasi', keterangan: 'Pendaftaran sudah masuk dan menunggu tindak lanjut admin.' },
+  { status: 'jadwal_ditetapkan', label: 'Jadwal Ditetapkan', keterangan: 'Admin sudah memberikan jadwal pelayanan.' },
+  { status: 'menunggu_pelayanan', label: 'Menunggu Pelayanan', keterangan: 'Pengguna menunggu waktu pelayanan.' },
+  { status: 'sedang_dilayani', label: 'Sedang Dilayani', keterangan: 'Pelayanan sedang berlangsung.' },
+  { status: 'selesai_dilayani', label: 'Selesai Dilayani', keterangan: 'Pelayanan sudah selesai.' }
+]
+
 const ringkasanStatus = [
   { status: 'total', label: 'TOTAL PENDAFTARAN', icon: '▤' },
-  { status: 'menunggu', label: 'MENUNGGU', icon: '◷' },
-  { status: 'dipanggil', label: 'DIPANGGIL', icon: '↗' },
-  { status: 'selesai', label: 'SELESAI', icon: '✓' },
-  { status: 'batal', label: 'DIBATALKAN', icon: '×' }
+  { status: 'menunggu_konfirmasi', label: 'MENUNGGU KONFIRMASI', icon: '◷' },
+  { status: 'jadwal_ditetapkan', label: 'JADWAL DITETAPKAN', icon: '▦' },
+  { status: 'menunggu_pelayanan', label: 'MENUNGGU PELAYANAN', icon: '↗' },
+  { status: 'sedang_dilayani', label: 'SEDANG DILAYANI', icon: '◉' },
+  { status: 'selesai_dilayani', label: 'SELESAI', icon: '✓' }
 ]
 
 function hitungStatus(status) {
   if (status === 'total') return props.antrean.length
-
-  return props.antrean.filter(
-    item => String(item.status_antrean).toLowerCase() === status
-  ).length
+  return props.antrean.filter(item => {
+    const nilai = String(item.status_antrean).toLowerCase()
+    if (status === 'menunggu_konfirmasi') return ['menunggu', 'menunggu_konfirmasi'].includes(nilai)
+    if (status === 'menunggu_pelayanan') return ['dipanggil', 'menunggu_pelayanan'].includes(nilai)
+    if (status === 'selesai_dilayani') return ['selesai', 'selesai_dilayani'].includes(nilai)
+    return nilai === status
+  }).length
 }
 
 function labelStatus(status) {
   return {
-    menunggu: 'Menunggu',
-    dipanggil: 'Dipanggil',
-    selesai: 'Selesai',
-    batal: 'Dibatalkan'
+    menunggu: 'Menunggu Konfirmasi',
+    dipanggil: 'Menunggu Pelayanan',
+    selesai: 'Selesai Dilayani',
+    batal: 'Dibatalkan',
+    menunggu_konfirmasi: 'Menunggu Konfirmasi',
+    jadwal_ditetapkan: 'Jadwal Ditetapkan',
+    menunggu_pelayanan: 'Menunggu Pelayanan',
+    sedang_dilayani: 'Sedang Dilayani',
+    selesai_dilayani: 'Selesai Dilayani',
+    dibatalkan: 'Dibatalkan'
   }[String(status).toLowerCase()] || status
 }
+
+function statusNormal(status) {
+  const nilai = String(status || '').toLowerCase()
+  if (nilai === 'menunggu') return 'menunggu_konfirmasi'
+  if (nilai === 'dipanggil') return 'menunggu_pelayanan'
+  if (nilai === 'selesai') return 'selesai_dilayani'
+  if (nilai === 'batal') return 'dibatalkan'
+  return nilai
+}
+
+function indeksStatus(item) {
+  return tahapanLayanan.findIndex(tahap => tahap.status === statusNormal(item.status_antrean))
+}
+
+function kelasTahap(item, index) {
+  const posisi = indeksStatus(item)
+  if (posisi < 0) return ''
+  if (index < posisi) return 'completed'
+  if (index === posisi) return 'current'
+  return 'pending'
+}
+
+function statusKelas(status) {
+  return statusNormal(status)
+}
+
+function alurTerbuka(item) {
+  return idTerbuka.value.includes(item.id_antrean)
+}
+
+function toggleAlur(item) {
+  if (alurTerbuka(item)) {
+    idTerbuka.value = idTerbuka.value.filter(id => id !== item.id_antrean)
+  } else {
+    idTerbuka.value = [...idTerbuka.value, item.id_antrean]
+  }
+}
+
+const antreanFiltered = computed(() => {
+  return props.antrean.filter(item => {
+    const status = statusNormal(item.status_antrean)
+    if (tabAktif.value === 'aktif') {
+      return status !== 'selesai_dilayani' && status !== 'dibatalkan'
+    }
+    if (tabAktif.value === 'selesai') return status === 'selesai_dilayani'
+    if (tabAktif.value === 'batal') return status === 'dibatalkan'
+    return true
+  })
+})
 
 function formatTanggal(tanggal) {
   if (!tanggal) return '-'
@@ -334,35 +483,6 @@ function formatTanggal(tanggal) {
   cursor: pointer;
 }
 
-.table-wrap {
-  overflow-x: auto;
-}
-
-table {
-  width: 100%;
-  min-width: 600px;
-  border-collapse: collapse;
-}
-
-th,
-td {
-  padding: 13px;
-  border-bottom: 1px solid rgba(255, 255, 255, .08);
-  color: #dce3ed;
-  font-size: 12px;
-  text-align: left;
-}
-
-th {
-  color: #e5c77f;
-  font-weight: bold;
-}
-
-.queue-number {
-  color: #f0d796;
-  font-weight: bold;
-}
-
 .status-badge {
   display: inline-block;
   padding: 5px 10px;
@@ -372,19 +492,275 @@ th {
   font-size: 11px;
 }
 
-.status-badge.dipanggil {
+.status-badge.dipanggil,
+.status-badge.jadwal_ditetapkan,
+.status-badge.menunggu_pelayanan {
   background: rgba(73, 155, 220, .15);
   color: #80c4f4;
 }
 
-.status-badge.selesai {
+.status-badge.sedang_dilayani {
+  background: rgba(170, 115, 220, .15);
+  color: #c89af4;
+}
+
+.status-badge.selesai,
+.status-badge.selesai_dilayani {
   background: rgba(70, 175, 120, .15);
   color: #83d6a6;
 }
 
-.status-badge.batal {
+.status-badge.batal,
+.status-badge.dibatalkan {
   background: rgba(220, 85, 85, .15);
   color: #f49b9b;
+}
+
+.service-status-list {
+  display: grid;
+  gap: 14px;
+}
+
+.service-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 4px;
+}
+
+.service-tabs button {
+  padding: 8px 13px;
+  border: 1px solid #394a62;
+  border-radius: 20px;
+  background: #0d192b;
+  color: #bfc7d3;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.service-tabs button.active {
+  border-color: #e5c36b;
+  background: rgba(201, 154, 60, .16);
+  color: #f1d58a;
+}
+
+.service-card {
+  overflow: hidden;
+  border: 1px solid rgba(201, 154, 60, .24);
+  border-radius: 9px;
+  background: rgba(9, 20, 38, .72);
+}
+
+.service-summary {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.service-summary:hover {
+  background: rgba(201, 154, 60, .05);
+}
+
+.summary-copy {
+  display: grid;
+  gap: 5px;
+}
+
+.summary-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 3px;
+}
+
+.summary-heading strong {
+  color: #fff;
+  font-size: 15px;
+}
+
+.summary-detail,
+.registration-date {
+  color: #b9c3d1;
+  font-size: 12px;
+}
+
+.summary-chevron {
+  color: #e5c36b;
+  font-size: 26px;
+  line-height: 1;
+}
+
+.service-expanded {
+  display: grid;
+  grid-template-columns: minmax(220px, .75fr) minmax(300px, 1.25fr);
+  gap: 20px;
+  padding: 18px;
+  border-top: 1px solid rgba(255, 255, 255, .07);
+  background: rgba(13, 25, 43, .72);
+}
+
+.service-details {
+  min-width: 0;
+}
+
+.service-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.service-label {
+  color: #c99a3c;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.service-heading h3 {
+  margin: 7px 0 10px;
+  color: #f1d58a;
+  font-size: 20px;
+}
+
+.service-type {
+  max-width: 180px;
+  padding: 6px 9px;
+  border-radius: 20px;
+  background: rgba(201, 154, 60, .12);
+  color: #e5c36b;
+  font-size: 10px;
+  text-align: right;
+}
+
+.registration-date {
+  margin: 0;
+}
+
+.service-schedule {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+  padding: 13px;
+  border-left: 3px solid #e5c36b;
+  background: rgba(201, 154, 60, .08);
+  color: #dce3ed;
+  font-size: 12px;
+}
+
+.service-schedule h4,
+.timeline-section h4 {
+  margin: 0 0 5px;
+  color: #f1d58a;
+  font-size: 13px;
+}
+
+.timeline-section {
+  min-width: 0;
+}
+
+.timeline {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.timeline-item {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  min-height: 68px;
+}
+
+.timeline-rail {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.timeline-rail::after {
+  content: '';
+  position: absolute;
+  top: 18px;
+  bottom: -18px;
+  width: 2px;
+  background: #394a62;
+}
+
+.timeline-item:last-child .timeline-rail::after {
+  display: none;
+}
+
+.timeline-marker {
+  position: relative;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  margin-top: 5px;
+  border: 2px solid #718096;
+  border-radius: 50%;
+  background: #101c30;
+}
+
+.timeline-item.completed .timeline-marker,
+.timeline-item.current .timeline-marker {
+  border-color: #e5c36b;
+  background: #e5c36b;
+}
+
+.timeline-item.completed .timeline-rail::after,
+.timeline-item.current .timeline-rail::after {
+  background: #c99a3c;
+}
+
+.timeline-copy {
+  padding-bottom: 16px;
+}
+
+.timeline-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.timeline-title strong {
+  color: #dfe5ed;
+  font-size: 12px;
+}
+
+.timeline-item.pending .timeline-title strong,
+.timeline-item.pending .timeline-description {
+  color: #7f8ba0;
+}
+
+.timeline-item.current .timeline-title strong {
+  color: #f1d58a;
+}
+
+.current-label {
+  padding: 3px 7px;
+  border-radius: 20px;
+  background: rgba(201, 154, 60, .16);
+  color: #f1d58a;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.timeline-description {
+  margin: 5px 0 0;
+  color: #b9c3d1;
+  font-size: 11px;
+  line-height: 1.5;
 }
 
 .empty-state {
@@ -454,5 +830,14 @@ th {
   .queue-banner {
     padding: 25px;
   }
+
+  .service-expanded {
+    grid-template-columns: 1fr;
+  }
+
+  .service-summary {
+    align-items: flex-start;
+  }
+
 }
 </style>

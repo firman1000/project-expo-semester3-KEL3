@@ -8,7 +8,13 @@ class AntreanController
         'menunggu',
         'dipanggil',
         'selesai',
-        'batal'
+        'batal',
+        'menunggu_konfirmasi',
+        'jadwal_ditetapkan',
+        'menunggu_pelayanan',
+        'sedang_dilayani',
+        'selesai_dilayani',
+        'dibatalkan'
     ];
 
     // ADMIN: Mengambil seluruh antrean
@@ -27,6 +33,11 @@ class AntreanController
                     a.tanggal_antrean,
                     a.nomor_antrean,
                     a.status_antrean,
+                    a.tanggal_pelayanan,
+                    a.jam_pelayanan,
+                    a.ruangan,
+                    a.catatan_pelayanan,
+                    a.waktu_selesai,
                     a.created_at
                 FROM antrean a
                 INNER JOIN users u ON a.id_user = u.id_user
@@ -67,6 +78,11 @@ class AntreanController
                     a.tanggal_antrean,
                     a.nomor_antrean,
                     a.status_antrean,
+                    a.tanggal_pelayanan,
+                    a.jam_pelayanan,
+                    a.ruangan,
+                    a.catatan_pelayanan,
+                    a.waktu_selesai,
                     a.created_at
                 FROM antrean a
                 INNER JOIN layanan l ON a.id_layanan = l.id_layanan
@@ -231,7 +247,7 @@ class AntreanController
                     nomor_antrean,
                     status_antrean
                 )
-                VALUES (?, ?, ?, ?, 'menunggu')
+                VALUES (?, ?, ?, ?, 'menunggu_konfirmasi')
             ");
 
             $simpan->execute([
@@ -249,7 +265,7 @@ class AntreanController
                     'id_layanan' => $idLayanan,
                     'tanggal_antrean' => $tanggal,
                     'nomor_antrean' => $nomorAntrean,
-                    'status_antrean' => 'menunggu'
+                    'status_antrean' => 'menunggu_konfirmasi'
                 ]
             ]);
 
@@ -291,6 +307,10 @@ class AntreanController
             FILTER_VALIDATE_INT
         );
         $status = strtolower(trim($input['status_antrean'] ?? ''));
+        $tanggalPelayanan = trim($input['tanggal_pelayanan'] ?? '');
+        $jamPelayanan = trim($input['jam_pelayanan'] ?? '');
+        $ruangan = trim($input['ruangan'] ?? '');
+        $catatanPelayanan = trim($input['catatan_pelayanan'] ?? '');
 
         if (!$idAntrean || $idAntrean < 1) {
             http_response_code(422);
@@ -310,15 +330,27 @@ class AntreanController
             return;
         }
 
+        if ($status === 'jadwal_ditetapkan') {
+            if (!$tanggalPelayanan || !$jamPelayanan || !$ruangan) {
+                http_response_code(422);
+                echo json_encode([
+                    'status' => 'error',
+                    'pesan' => 'Tanggal, jam, dan ruangan wajib diisi.'
+                ]);
+                return;
+            }
+        }
+
         try {
             $cek = $pdo->prepare('
-                SELECT id_antrean
+                SELECT id_antrean, id_user
                 FROM antrean
                 WHERE id_antrean = ?
             ');
             $cek->execute([$idAntrean]);
 
-            if (!$cek->fetch()) {
+            $antrean = $cek->fetch(PDO::FETCH_ASSOC);
+            if (!$antrean) {
                 http_response_code(404);
                 echo json_encode([
                     'status' => 'error',
@@ -327,19 +359,75 @@ class AntreanController
                 return;
             }
 
-            $query = $pdo->prepare('
-                UPDATE antrean
-                SET status_antrean = ?
-                WHERE id_antrean = ?
+            if ($status === 'jadwal_ditetapkan') {
+                $query = $pdo->prepare('
+                    UPDATE antrean
+                    SET status_antrean = ?,
+                        tanggal_pelayanan = ?,
+                        jam_pelayanan = ?,
+                        ruangan = ?,
+                        catatan_pelayanan = ?
+                    WHERE id_antrean = ?
+                ');
+                $query->execute([
+                    $status,
+                    $tanggalPelayanan,
+                    $jamPelayanan,
+                    $ruangan,
+                    $catatanPelayanan !== '' ? $catatanPelayanan : null,
+                    $idAntrean
+                ]);
+            } else {
+                $query = $pdo->prepare("
+                    UPDATE antrean
+                    SET status_antrean = ?,
+                        waktu_selesai = CASE
+                            WHEN ? = 'selesai_dilayani'
+                            THEN COALESCE(waktu_selesai, CURRENT_TIMESTAMP)
+                            ELSE waktu_selesai
+                        END
+                    WHERE id_antrean = ?
+                ");
+                $query->execute([$status, $status, $idAntrean]);
+            }
+
+            $labelStatus = [
+                'menunggu_konfirmasi' => 'Menunggu Konfirmasi',
+                'jadwal_ditetapkan' => 'Jadwal Ditetapkan',
+                'menunggu_pelayanan' => 'Menunggu Pelayanan',
+                'sedang_dilayani' => 'Sedang Dilayani',
+                'selesai_dilayani' => 'Selesai Dilayani',
+                'dibatalkan' => 'Dibatalkan'
+            ];
+
+            $pesanNotifikasi = 'Status layanan Anda berubah menjadi: ' . ($labelStatus[$status] ?? $status) . '.';
+            if ($status === 'jadwal_ditetapkan' && $tanggalPelayanan && $jamPelayanan) {
+                $pesanNotifikasi .= ' Jadwal: ' . $tanggalPelayanan . ' pukul ' . substr($jamPelayanan, 0, 5) . '.';
+                if ($ruangan) $pesanNotifikasi .= ' Ruangan: ' . $ruangan . '.';
+            }
+
+            $notifikasi = $pdo->prepare('
+                INSERT INTO notifikasi (id_user, judul, pesan, kanal, status)
+                VALUES (?, ?, ?, ?, ?)
             ');
-            $query->execute([$status, $idAntrean]);
+            $notifikasi->execute([
+                (int) $antrean['id_user'],
+                'Status Layanan Diperbarui',
+                $pesanNotifikasi,
+                'push',
+                'belum_dibaca'
+            ]);
 
             echo json_encode([
                 'status' => 'success',
                 'pesan' => 'Status antrean berhasil diperbarui.',
                 'data' => [
                     'id_antrean' => (int) $idAntrean,
-                    'status_antrean' => $status
+                    'status_antrean' => $status,
+                    'tanggal_pelayanan' => $tanggalPelayanan !== '' ? $tanggalPelayanan : null,
+                    'jam_pelayanan' => $jamPelayanan !== '' ? $jamPelayanan : null,
+                    'ruangan' => $ruangan !== '' ? $ruangan : null,
+                    'catatan_pelayanan' => $catatanPelayanan !== '' ? $catatanPelayanan : null
                 ]
             ]);
         } catch (PDOException $error) {

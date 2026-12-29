@@ -33,7 +33,12 @@ CREATE TABLE `antrean` (
   `id_layanan` int(11) NOT NULL,
   `tanggal_antrean` date NOT NULL,
   `nomor_antrean` int(11) NOT NULL,
-  `status_antrean` enum('menunggu','dipanggil','selesai','batal') NOT NULL DEFAULT 'menunggu',
+  `status_antrean` enum('menunggu','dipanggil','selesai','batal','menunggu_konfirmasi','jadwal_ditetapkan','menunggu_pelayanan','sedang_dilayani','selesai_dilayani','dibatalkan') NOT NULL DEFAULT 'menunggu_konfirmasi',
+  `tanggal_pelayanan` date DEFAULT NULL,
+  `jam_pelayanan` time DEFAULT NULL,
+  `ruangan` varchar(100) DEFAULT NULL,
+  `catatan_pelayanan` text DEFAULT NULL,
+  `waktu_selesai` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

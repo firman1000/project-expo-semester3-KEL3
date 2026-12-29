@@ -1,4 +1,3 @@
-
 <template>
   <div class="antrean-container">
 
@@ -59,6 +58,29 @@
         </div>
       </div>
     </div>
+
+    <section class="status-guide" aria-label="Pilihan status layanan">
+      <div class="status-guide-heading">
+        <h3>1. Pilihan Status Layanan</h3>
+        <p>Keterangan alur status yang digunakan admin dan pengguna.</p>
+      </div>
+      <div class="status-guide-table">
+        <div class="status-guide-row status-guide-header">
+          <strong>Status</strong>
+          <strong>Keterangan</strong>
+        </div>
+        <div
+          v-for="status in daftarStatus"
+          :key="status.value"
+          class="status-guide-row"
+        >
+          <span class="status-badge" :class="`status-${status.value}`">
+            {{ status.label }}
+          </span>
+          <span>{{ status.keterangan }}</span>
+        </div>
+      </div>
+    </section>
 
     <!-- TABEL ANTREAN -->
     <div class="antrean-card">
@@ -150,10 +172,13 @@
                   :disabled="idSedangDiubah === item.id_antrean"
                   @change="ubahStatus(item, $event.target.value)"
                 >
-                  <option value="menunggu">Menunggu</option>
-                  <option value="dipanggil">Dipanggil</option>
-                  <option value="selesai">Selesai</option>
-                  <option value="batal">Batal</option>
+                  <option
+                    v-for="status in daftarStatus"
+                    :key="status.value"
+                    :value="status.value"
+                  >
+                    {{ status.label }}
+                  </option>
                 </select>
 
                 <span
@@ -174,6 +199,67 @@
       </div>
 
     </div>
+
+    <div
+      v-if="modalJadwalTerbuka"
+      class="schedule-overlay"
+      @click.self="tutupModalJadwal"
+    >
+      <form class="schedule-modal" @submit.prevent="simpanJadwal">
+        <h2>Pengaturan Jadwal Layanan</h2>
+
+        <label>
+          Tanggal Pelayanan
+          <input
+            v-model="formJadwal.tanggal"
+            type="date"
+            :min="tanggalHariIni"
+            required
+          />
+        </label>
+
+        <label>
+          Jam Pelayanan
+          <input
+            v-model="formJadwal.jam"
+            type="time"
+            required
+          />
+        </label>
+
+        <label>
+          Ruangan
+          <select v-model="formJadwal.ruangan" required>
+            <option value="" disabled>Pilih ruangan</option>
+            <option v-for="nomor in 10" :key="nomor" :value="`Ruang ${String(nomor).padStart(2, '0')}`">
+              Ruang {{ String(nomor).padStart(2, '0') }}
+            </option>
+          </select>
+        </label>
+
+        <label>
+          Catatan (opsional)
+          <textarea
+            v-model="formJadwal.catatan"
+            rows="4"
+            placeholder="Masukkan informasi tambahan..."
+          ></textarea>
+        </label>
+
+        <p v-if="pesanJadwalError" class="schedule-error" role="alert">
+          {{ pesanJadwalError }}
+        </p>
+
+        <div class="schedule-actions">
+          <button type="button" class="schedule-cancel" @click="tutupModalJadwal">
+            Batal
+          </button>
+          <button type="submit" class="schedule-submit" :disabled="sedangMenyimpanJadwal">
+            {{ sedangMenyimpanJadwal ? 'Menyimpan...' : 'Simpan Jadwal' }}
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
 </template>
 
@@ -188,11 +274,57 @@ const daftarAntrean = ref([])
 const sedangMemuat = ref(false)
 const idSedangDiubah = ref(null)
 
+const modalJadwalTerbuka = ref(false)
+const sedangMenyimpanJadwal = ref(false)
+const pesanJadwalError = ref('')
+const itemJadwal = ref(null)
+const formJadwal = ref({
+  tanggal: '',
+  jam: '09:00',
+  ruangan: '',
+  catatan: ''
+})
+
+const tanggalHariIni = new Date().toISOString().slice(0, 10)
+
 // PENCARIAN
 const kataKunci = ref('')
 
 // PESAN ERROR
 const pesanError = ref('')
+
+const daftarStatus = [
+  {
+    value: 'menunggu_konfirmasi',
+    label: 'Menunggu Konfirmasi',
+    keterangan: 'Pendaftaran sudah masuk dan menunggu tindak lanjut admin.'
+  },
+  {
+    value: 'jadwal_ditetapkan',
+    label: 'Jadwal Ditetapkan',
+    keterangan: 'Admin sudah memberikan jadwal layanan.'
+  },
+  {
+    value: 'menunggu_pelayanan',
+    label: 'Menunggu Pelayanan',
+    keterangan: 'Pengguna menunggu waktu pelayanan.'
+  },
+  {
+    value: 'sedang_dilayani',
+    label: 'Sedang Dilayani',
+    keterangan: 'Pelayanan sedang berlangsung.'
+  },
+  {
+    value: 'selesai_dilayani',
+    label: 'Selesai Dilayani',
+    keterangan: 'Pelayanan sudah selesai.'
+  },
+  {
+    value: 'dibatalkan',
+    label: 'Dibatalkan',
+    keterangan: 'Pendaftaran layanan dibatalkan.'
+  }
+]
 
 // STATISTIK
 const statistik = computed(() => {
@@ -200,15 +332,15 @@ const statistik = computed(() => {
     total: daftarAntrean.value.length,
 
     menunggu: daftarAntrean.value.filter(
-      item => item.status_antrean === 'menunggu'
+      item => ['menunggu', 'menunggu_konfirmasi'].includes(item.status_antrean)
     ).length,
 
     dipanggil: daftarAntrean.value.filter(
-      item => item.status_antrean === 'dipanggil'
+      item => ['dipanggil', 'jadwal_ditetapkan', 'menunggu_pelayanan'].includes(item.status_antrean)
     ).length,
 
     selesai: daftarAntrean.value.filter(
-      item => item.status_antrean === 'selesai'
+      item => ['selesai', 'selesai_dilayani'].includes(item.status_antrean)
     ).length
   }
 })
@@ -265,6 +397,19 @@ async function ubahStatus(item, statusBaru) {
 
   if (statusBaru === statusLama) return
 
+  if (statusBaru === 'jadwal_ditetapkan') {
+    itemJadwal.value = item
+    formJadwal.value = {
+      tanggal: item.tanggal_pelayanan || item.tanggal_antrean || tanggalHariIni,
+      jam: String(item.jam_pelayanan || '09:00').slice(0, 5),
+      ruangan: item.ruangan || '',
+      catatan: item.catatan_pelayanan || ''
+    }
+    pesanJadwalError.value = ''
+    modalJadwalTerbuka.value = true
+    return
+  }
+
   const konfirmasi = window.confirm(
     `Apakah kamu yakin ingin mengubah status antrean ${item.nomor_antrean} menjadi "${labelStatus(statusBaru)}"?`
   )
@@ -308,13 +453,60 @@ async function ubahStatus(item, statusBaru) {
 // LABEL STATUS
 function labelStatus(status) {
   const daftarLabel = {
-    menunggu: 'Menunggu',
-    dipanggil: 'Dipanggil',
-    selesai: 'Selesai',
-    batal: 'Batal'
+    menunggu: 'Menunggu Konfirmasi',
+    dipanggil: 'Menunggu Pelayanan',
+    selesai: 'Selesai Dilayani',
+    batal: 'Dibatalkan',
+    menunggu_konfirmasi: 'Menunggu Konfirmasi',
+    jadwal_ditetapkan: 'Jadwal Ditetapkan',
+    menunggu_pelayanan: 'Menunggu Pelayanan',
+    sedang_dilayani: 'Sedang Dilayani',
+    selesai_dilayani: 'Selesai Dilayani',
+    dibatalkan: 'Dibatalkan'
   }
 
   return daftarLabel[status] || status
+}
+
+function tutupModalJadwal() {
+  modalJadwalTerbuka.value = false
+  itemJadwal.value = null
+  pesanJadwalError.value = ''
+  muatAntrean()
+}
+
+async function simpanJadwal() {
+  if (!itemJadwal.value || sedangMenyimpanJadwal.value) return
+
+  sedangMenyimpanJadwal.value = true
+  pesanJadwalError.value = ''
+
+  try {
+    const hasil = await apiRequest('antrean.php', {
+      method: 'PUT',
+      body: JSON.stringify({
+        id_antrean: itemJadwal.value.id_antrean,
+        status_antrean: 'jadwal_ditetapkan',
+        tanggal_pelayanan: formJadwal.value.tanggal,
+        jam_pelayanan: formJadwal.value.jam,
+        ruangan: formJadwal.value.ruangan,
+        catatan_pelayanan: formJadwal.value.catatan
+      })
+    })
+
+    if (hasil.status !== 'success') {
+      throw new Error(hasil.pesan || 'Jadwal layanan gagal disimpan.')
+    }
+
+    Object.assign(itemJadwal.value, hasil.data)
+    modalJadwalTerbuka.value = false
+    itemJadwal.value = null
+    await muatAntrean()
+  } catch (error) {
+    pesanJadwalError.value = error.message || 'Jadwal layanan gagal disimpan.'
+  } finally {
+    sedangMenyimpanJadwal.value = false
+  }
 }
 
 // FORMAT TANGGAL
@@ -577,24 +769,85 @@ tbody tr:hover {
   font-weight: 700;
 }
 
-.status-menunggu {
+.status-menunggu,
+.status-menunggu_konfirmasi {
   background: rgba(230, 173, 61, 0.15);
   color: #e5c36b;
 }
 
-.status-dipanggil {
+.status-dipanggil,
+.status-jadwal_ditetapkan,
+.status-menunggu_pelayanan {
   background: rgba(68, 145, 220, 0.15);
   color: #78baff;
 }
 
-.status-selesai {
+.status-sedang_dilayani {
+  background: rgba(170, 115, 220, 0.15);
+  color: #c89af4;
+}
+
+.status-selesai,
+.status-selesai_dilayani {
   background: rgba(60, 170, 110, 0.15);
   color: #75dba0;
 }
 
-.status-batal {
+.status-batal,
+.status-dibatalkan {
   background: rgba(220, 75, 75, 0.15);
   color: #ff8e8e;
+}
+
+.status-guide {
+  margin-bottom: 25px;
+  padding: 20px;
+  border: 1px solid rgba(201, 154, 60, 0.2);
+  border-radius: 10px;
+  background: linear-gradient(135deg, #17263c, #101c30);
+}
+
+.status-guide-heading {
+  margin-bottom: 14px;
+}
+
+.status-guide-heading h3 {
+  margin: 0 0 6px;
+  color: #f1d58a;
+  font-size: 16px;
+}
+
+.status-guide-heading p {
+  margin: 0;
+  color: #aeb9c9;
+  font-size: 12px;
+}
+
+.status-guide-table {
+  overflow: hidden;
+  border: 1px solid rgba(201, 154, 60, 0.18);
+  border-radius: 8px;
+}
+
+.status-guide-row {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 11px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  color: #dce3ed;
+  font-size: 12px;
+}
+
+.status-guide-row:last-child {
+  border-bottom: none;
+}
+
+.status-guide-header {
+  background: #0d192b;
+  color: #e5c36b;
+  font-size: 12px;
 }
 
 /* SELECT STATUS */
@@ -633,6 +886,109 @@ tbody tr:hover {
   font-size: 11px;
 }
 
+.schedule-overlay {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(3, 9, 18, 0.82);
+  backdrop-filter: blur(4px);
+}
+
+.schedule-modal {
+  width: min(520px, 100%);
+  display: grid;
+  gap: 16px;
+  padding: 26px;
+  border: 1px solid #a8894c;
+  border-radius: 12px;
+  background: #091426;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+
+.schedule-modal h2 {
+  margin: 0 0 4px;
+  color: #f1d58a;
+  font-size: 21px;
+}
+
+.schedule-modal label {
+  display: grid;
+  gap: 8px;
+  color: #f4f0e7;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.schedule-modal input,
+.schedule-modal select,
+.schedule-modal textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid #394a62;
+  border-radius: 7px;
+  outline: none;
+  background: #142239;
+  color: #fff;
+  font: inherit;
+}
+
+.schedule-modal textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+
+.schedule-modal input:focus,
+.schedule-modal select:focus,
+.schedule-modal textarea:focus {
+  border-color: #e5c36b;
+}
+
+.schedule-modal select option {
+  background: #142239;
+  color: #fff;
+}
+
+.schedule-error {
+  margin: 0;
+  color: #ffaaaa;
+  font-size: 12px;
+}
+
+.schedule-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.schedule-actions button {
+  padding: 11px 16px;
+  border-radius: 7px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.schedule-cancel {
+  border: 1px solid #394a62;
+  background: transparent;
+  color: #dce3ed;
+}
+
+.schedule-submit {
+  border: 1px solid #c99a3c;
+  background: linear-gradient(135deg, #c99a3c, #93651f);
+  color: #091426;
+}
+
+.schedule-submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 /* RESPONSIVE */
 @media (max-width: 1000px) {
   .statistik-grid {
@@ -653,6 +1009,10 @@ tbody tr:hover {
 
   .search-box {
     width: 100%;
+  }
+
+  .status-guide-row {
+    grid-template-columns: 1fr;
   }
 
   .antrean-card {
